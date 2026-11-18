@@ -44,20 +44,6 @@ export function writeCache(doc, synced) {
   }
 }
 
-// Match the shop's approval and admin list for the current local shop user.
-// This controls the company UI; it is not an API authorization check.
-export async function isApprovedCompanyAdmin(phone) {
-  if (!supabase || !phone) return false;
-  const [settings, account] = await Promise.all([
-    supabase.from('app_settings').select('value').eq('key', 'catalog').maybeSingle(),
-    supabase.from('catalog_users').select('is_approved, is_blocked').eq('phone', phone).maybeSingle(),
-  ]);
-  const adminPhones = settings.data?.value?.adminPhones || settings.data?.value?.admin_phones;
-  return !settings.error && !account.error && account.data?.is_approved === true
-    && !account.data.is_blocked && Array.isArray(adminPhones)
-    && adminPhones.some((number) => normalizePhoneInput(number) === phone);
-}
-
 export async function fetchRemote() {
   if (!supabase) return null;
   const { data, error } = await supabase
@@ -73,11 +59,10 @@ export async function fetchRemote() {
 /** Returns 'remote' when shared, 'local' when only cached on this device. */
 export async function saveDoc(doc) {
   writeCache(doc, false);
-  if (!supabase) return 'local';
-  const { error } = await supabase
-    .from('app_settings')
-    .upsert({ key: SETTINGS_KEY, value: doc }, { onConflict: 'key' });
-  if (error) {
+  if (!supabase || !getAdminToken()) return 'local';
+  try {
+    await saveCompanyStructure(doc);
+  } catch (error) {
     console.warn('company_structure save failed:', error);
     return 'local';
   }

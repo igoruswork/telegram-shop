@@ -102,6 +102,8 @@ export function CatalogPage({
   onUpdateQty,
   isAdmin,
   onAdminClick,
+  adminLoginAvailable = false,
+  onAdminLogin,
   savedState,
   onSaveState,
   brandColors,
@@ -225,7 +227,7 @@ export function CatalogPage({
     <div>
       {/* Header */}
       <div className={`header catalog-header ${headerCompact ? 'catalog-header--compact' : ''}`}>
-        <div className={`catalog-search-row ${isAdmin ? 'catalog-search-row--admin' : ''}`}>
+        <div className={`catalog-search-row ${isAdmin || adminLoginAvailable ? 'catalog-search-row--admin' : ''}`}>
           {onLogout && (
             <div className="catalog-user-session">
               <button
@@ -242,6 +244,19 @@ export function CatalogPage({
                   {userInitials}
                 </span>
               )}
+            </div>
+          )}
+          {adminLoginAvailable && !isAdmin && (
+            <div className="catalog-admin-shortcuts">
+              <button
+                type="button"
+                className="catalog-search-admin-btn"
+                aria-label="Вхід адміністратора"
+                title="Вхід адміністратора"
+                onClick={onAdminLogin}
+              >
+                <AdminShortcutIcon icon="settings" />
+              </button>
             </div>
           )}
           {isAdmin && (

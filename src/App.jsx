@@ -18,6 +18,8 @@ import { GatePage } from './pages/GatePage';
 import { CatalogPage } from './pages/CatalogPage';
 import { isPhoneComplete, normalizePhoneInput } from './lib/phone';
 import { loadStoredUser, USER_STORAGE_KEY } from './lib/shopSession';
+import { adminHasAccess, useAdminSession } from './lib/adminAccess';
+import { AdminPasswordForm } from './components/AdminPasswordForm';
 import { isComingSoon } from './lib/productDisplay';
 import { getProductDiscountedPrice, normalizeBrandDiscounts } from './lib/brandDiscounts';
 import { normalizeOrderIssueTemplate, validateOrderIssueTemplate } from './lib/orderIssueTemplate';
@@ -41,7 +43,7 @@ const DEFAULT_PAYMENT_CARD_VISIBILITY = {
 };
 const DEFAULT_ADMIN_SECTION_ORDER = [
   'title', 'create', 'colors', 'brands', 'details', 'pricing', 'visibility',
-  'access', 'access-log', 'orders', 'section-order',
+  'access', 'access-log', 'admins', 'orders', 'section-order',
 ];
 const BRAND_COLORS_STORAGE_KEY = 'telegram-shop-brand-colors';
 const CATALOG_CACHE_STORAGE_KEY = 'telegram-shop-catalog-cache:v2';
@@ -224,14 +226,31 @@ export default function App() {
   const [accessChecked, setAccessChecked] = useState(!storedUser);
   const [gateData, setGateData] = useState(storedUser || { phone: '', lastName: '' });
   const [accessSession, setAccessSession] = useState(null);
-  const isAdmin = adminPhones.includes(normalizePhoneInput(gateData.phone));
+  // Shop administration needs a signed-in administrator with the Shop right.
+  const adminSession = useAdminSession();
+  const isAdmin = Boolean(adminSession.session?.canShop);
+  const [adminLoginAvailable, setAdminLoginAvailable] = useState(false);
+  const [adminLoginOpen, setAdminLoginOpen] = useState(false);
 
   const { page, selectedProduct, initialAdminSection, catalogState, cartOpen, navigation } =
     useShopNavigation({ tg, enabled: authorized, onBack: haptic });
 
   useEffect(() => {
-    if (authorized && settingsLoaded && page === 'admin' && !isAdmin) navigation.reset();
-  }, [authorized, isAdmin, navigation, page, settingsLoaded]);
+    if (authorized && settingsLoaded && adminSession.ready && page === 'admin' && !isAdmin) navigation.reset();
+  }, [adminSession.ready, authorized, isAdmin, navigation, page, settingsLoaded]);
+
+  // This phone may sign in as a shop administrator: offer the password prompt.
+  useEffect(() => {
+    if (!authorized || !adminSession.ready || isAdmin) {
+      setAdminLoginAvailable(false);
+      return undefined;
+    }
+    let cancelled = false;
+    adminHasAccess(normalizePhoneInput(gateData.phone), 'shop')
+      .then((allowed) => { if (!cancelled) setAdminLoginAvailable(allowed === true); })
+      .catch(() => { if (!cancelled) setAdminLoginAvailable(false); });
+    return () => { cancelled = true; };
+  }, [adminSession.checkedAt, adminSession.ready, authorized, gateData.phone, isAdmin]);
 
   // ─── Дані з Supabase ─────────────────────────────────
   const [products, setProducts] = useState(() => initialCatalogCache || []);
@@ -580,23 +599,6 @@ export default function App() {
     setBrandDiscounts(nextDiscounts);
     queueSaveSettings({ brandDiscounts: nextDiscounts });
   }, [brandDiscounts, queueSaveSettings]);
-
-  const setAdminPhonesSetting = useCallback((phones) => {
-    const nextAdminPhones = normalizeAdminPhones(phones);
-
-    setAdminPhones(nextAdminPhones);
-    queueSaveSettings({
-      brandColors,
-
-      adminPhones: nextAdminPhones,
-      paymentDetails,
-      paymentIban,
-      paymentCardColor,
-      paymentTaxId,
-      paymentExtraDetails,
-      paymentCardVisibility,
-    });
-  }, [brandColors, paymentCardColor, paymentCardVisibility, paymentDetails, paymentExtraDetails, paymentIban, paymentTaxId, queueSaveSettings]);
 
   const setPaymentDetailsSetting = useCallback((value) => {
     const nextPaymentDetails = String(value || '').slice(0, 180);
@@ -975,6 +977,8 @@ export default function App() {
           onUpdateQty={updateQty}
           isAdmin={isAdmin}
           onAdminClick={openAdmin}
+          adminLoginAvailable={adminLoginAvailable}
+          onAdminLogin={() => setAdminLoginOpen(true)}
           savedState={catalogState}
           onSaveState={navigation.saveCatalogState}
           brandColors={brandColors}
@@ -1027,13 +1031,24 @@ export default function App() {
             onPaymentExtraDetailsChange={setPaymentExtraDetailsSetting}
             onPaymentCardVisibilityChange={setPaymentCardVisibilitySetting}
             initialSection={initialAdminSection}
-            adminPhones={adminPhones}
-            onAdminPhonesChange={setAdminPhonesSetting}
+            isSuperAdmin={adminSession.session?.isSuper === true}
             adminSectionOrder={adminSectionOrder}
             onAdminSectionOrderChange={setAdminSectionOrderSetting}
             currentAdminPhone={gateData.phone}
           />
         </React.Suspense>
+      )}
+
+      {adminLoginOpen && (
+        <div className="adm-overlay" role="dialog" aria-modal="true" aria-label="Вхід адміністратора">
+          <div className="adm-dialog">
+            <div className="adm-dialog-head">
+              <h2>Вхід адміністратора</h2>
+              <button type="button" className="adm-close" aria-label="Закрити" onClick={() => setAdminLoginOpen(false)}>×</button>
+            </div>
+            <AdminPasswordForm onLogin={adminSession.login} onSuccess={() => setAdminLoginOpen(false)} />
+          </div>
+        </div>
       )}
 
       {cartOpen && (

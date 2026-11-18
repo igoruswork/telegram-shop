@@ -1,0 +1,103 @@
+.adm-form { display: grid; gap: 12px; }
+.adm-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.adm-field input {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #c9d6e0;
+  border-radius: 12px;
+  background: #fff;
+  color: #10202d;
+  font: inherit;
+  font-size: 16px;
+}
+.adm-error { color: #b42318; font-size: 14px; }
+.adm-btn {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #c9d6e0;
+  border-radius: 12px;
+  background: #fff;
+  color: #10202d;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.adm-btn.is-primary { border-color: #0b6f96; background: #0b6f96; color: #fff; }
+.adm-btn.is-danger { border-color: #e7b4ae; color: #b42318; }
+.adm-btn:disabled { opacity: 0.55; cursor: default; }
+
+/* Password prompt inside the shop */
+.adm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.5);
+}
+.adm-dialog {
+  width: min(380px, 100%);
+  box-sizing: border-box;
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  color: #10202d;
+}
+.adm-dialog-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.adm-dialog-head h2 { margin: 0; font-size: 18px; }
+.adm-close { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 24px; cursor: pointer; }
+
+/* Sign-in page */
+.adm-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 16px;
+  background: #eef6fb;
+  color: #10202d;
+  font-family: Nunito, system-ui, sans-serif;
+}
+.adm-card {
+  width: min(400px, 100%);
+  box-sizing: border-box;
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+}
+.adm-card h1 { margin: 0; font-size: 22px; }
+.adm-card p { margin: 0; color: #4a5f70; font-size: 14px; line-height: 1.45; }
+.adm-actions { display: grid; gap: 8px; }
+
+/* Administrators in the shop's settings */
+.adm-add { display: grid; gap: 10px; margin-bottom: 14px; }
+.adm-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.adm-check { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.adm-check input { -webkit-appearance: checkbox; appearance: auto; width: 18px; height: 18px; margin: 0; accent-color: #0b6f96; }
+.adm-list { display: grid; gap: 8px; }
+.adm-item { display: grid; gap: 8px; padding: 12px; border: 1px solid #dfe9f1; border-radius: 14px; }
+.adm-item-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.adm-phone { font-weight: 800; }
+.adm-note { color: #4a5f70; font-size: 13px; }
+.adm-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-row .adm-btn { flex: 1 1 130px; }
+.adm-issued { display: grid; gap: 8px; margin-bottom: 14px; padding: 12px; border: 1px solid #f2d492; border-radius: 14px; background: #fff8e8; color: #10202d; }
+.adm-password { font-family: ui-monospace, Menlo, monospace; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+
+@media (prefers-color-scheme: dark) {
+  .adm-page { background: #0f1a26; color: #e8f0f6; }
+  .adm-card { background: #16222f; box-shadow: none; }
+  .adm-card p { color: #a9bccb; }
+  .adm-card .adm-btn:not(.is-primary), .adm-card .adm-field input { border-color: #3a4d60; background: #1c2b3d; color: #e8f0f6; }
+  .adm-card .adm-error { color: #ff9b90; }
+}

@@ -1,3 +1,4 @@
+import { AdminAccessManager } from '../components/AdminAccessManager';
 import { isHexColor } from '../lib/display';
 import './AdminPage.css';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
@@ -16,7 +17,7 @@ import {
   updateCatalogUserName,
   uploadProductImageFile,
 } from '../lib/supabase';
-import { isPhoneComplete, normalizePhoneInput } from '../lib/phone';
+import { normalizePhoneInput } from '../lib/phone';
 import { PaymentCard } from '../components/PaymentCard';
 import { AdminPricing } from '../components/AdminPricing';
 import { isComingSoon, normalizeProductBadge } from '../lib/productDisplay';
@@ -55,6 +56,7 @@ const adminSections = [
   { id: 'visibility', label: 'Видимість' },
   { id: 'access', label: 'Користувачі' },
   { id: 'access-log', label: 'Журнал входів' },
+  { id: 'admins', label: 'Адміністратори' },
   { id: 'orders', label: 'Замовлення' },
   { id: 'section-order', label: 'Порядок' },
 ];
@@ -152,8 +154,7 @@ export function AdminPage({
   onPaymentExtraDetailsChange,
   onPaymentCardVisibilityChange,
   initialSection = DEFAULT_ADMIN_SECTION,
-  adminPhones = [],
-  onAdminPhonesChange,
+  isSuperAdmin = false,
   adminSectionOrder,
   onAdminSectionOrderChange,
   currentAdminPhone = '',
@@ -175,8 +176,10 @@ export function AdminPage({
   const [activeSection, setActiveSection] = useState(() => normalizeAdminSection(initialSection));
   const orderedAdminSections = useMemo(() => {
     const sectionById = new Map(adminSections.map((section) => [section.id, section]));
-    return normalizeAdminSectionOrder(adminSectionOrder).map((id) => sectionById.get(id));
-  }, [adminSectionOrder]);
+    return normalizeAdminSectionOrder(adminSectionOrder)
+      .filter((id) => isSuperAdmin || id !== 'admins')
+      .map((id) => sectionById.get(id));
+  }, [adminSectionOrder, isSuperAdmin]);
   const moveAdminSection = useCallback((sectionId, direction) => {
     const currentIndex = orderedAdminSections.findIndex((section) => section.id === sectionId);
     const targetIndex = currentIndex + direction;
@@ -214,19 +217,12 @@ export function AdminPage({
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
-  const [adminPhoneDraft, setAdminPhoneDraft] = useState('');
-  const [adminPhoneError, setAdminPhoneError] = useState('');
-  const [adminPhoneSaved, setAdminPhoneSaved] = useState(false);
   const hasLoadedProductsRef = useRef(false);
   const catalogUsersRequestRef = useRef(0);
   const selectedBrandColor = selectedBrand
     ? (brandColors[selectedBrand] || defaultBrandColor)
     : defaultBrandColor;
   const [brandColorDraft, setBrandColorDraft] = useState(selectedBrandColor);
-  const normalizedAdminPhones = useMemo(
-    () => [...new Set((adminPhones || []).map(normalizePhoneInput).filter(isPhoneComplete))],
-    [adminPhones]
-  );
   const normalizedCurrentAdminPhone = normalizePhoneInput(currentAdminPhone);
 
   const load = useCallback(async () => {
@@ -458,42 +454,6 @@ export function AdminPage({
     if (isHexColor(value)) {
       onPaymentCardColorChange?.(value);
     }
-  };
-
-  const handleAdminPhoneInput = (value) => {
-    setAdminPhoneDraft(normalizePhoneInput(value));
-    setAdminPhoneError('');
-    setAdminPhoneSaved(false);
-  };
-
-  const handleAddAdminPhone = () => {
-    const phone = normalizePhoneInput(adminPhoneDraft);
-
-    if (!isPhoneComplete(phone)) {
-      setAdminPhoneError('Введіть номер у форматі +380XXXXXXXXX.');
-      setAdminPhoneSaved(false);
-      return;
-    }
-
-    if (normalizedAdminPhones.includes(phone)) {
-      setAdminPhoneError('Цей номер вже є у списку.');
-      setAdminPhoneSaved(false);
-      return;
-    }
-
-    onAdminPhonesChange?.([...normalizedAdminPhones, phone]);
-    setAdminPhoneDraft('');
-    setAdminPhoneError('');
-    setAdminPhoneSaved(true);
-    window.setTimeout(() => setAdminPhoneSaved(false), 1500);
-  };
-
-  const handleRemoveAdminPhone = (phone) => {
-    const nextPhones = normalizedAdminPhones.filter((item) => item !== phone);
-    onAdminPhonesChange?.(nextPhones);
-    setAdminPhoneError('');
-    setAdminPhoneSaved(true);
-    window.setTimeout(() => setAdminPhoneSaved(false), 1500);
   };
 
   const handleRefresh = () => {
@@ -1127,62 +1087,7 @@ export function AdminPage({
         </div>
       )}
 
-      {activeSection === 'title' && (
-        <div className="admin-settings-card admin-section-card">
-          <div className="admin-create-head">
-            <div>
-              <div className="admin-create-title">Адміни</div>
-              <div className="admin-settings-subtitle">Номери, які можуть відкривати адмін-панель.</div>
-            </div>
-            {adminPhoneSaved && <span className="admin-saved-badge">✓ Збережено</span>}
-          </div>
-
-          <div className="admin-phone-add-row">
-            <input
-              className="admin-input"
-              type="tel"
-              inputMode="numeric"
-              value={adminPhoneDraft}
-              placeholder="+380502847652"
-              onChange={(e) => handleAdminPhoneInput(e.target.value)}
-              maxLength={13}
-            />
-            <button
-              type="button"
-              className="admin-save-btn admin-phone-add-btn"
-              onClick={handleAddAdminPhone}
-            >
-              Додати
-            </button>
-          </div>
-
-          {adminPhoneError && <div className="admin-phone-error">{adminPhoneError}</div>}
-
-          <div className="admin-phone-list">
-            {normalizedAdminPhones.map((phone) => {
-              const isCurrent = phone === normalizedCurrentAdminPhone;
-
-              return (
-                <div key={phone} className="admin-phone-item">
-                  <div>
-                    <div className="admin-phone-number">{phone}</div>
-                    {isCurrent && <div className="admin-phone-note">ваш номер</div>}
-                  </div>
-                  <button
-                    type="button"
-                    className="admin-phone-remove"
-                    disabled={isCurrent || normalizedAdminPhones.length <= 1}
-                    onClick={() => handleRemoveAdminPhone(phone)}
-                    aria-label={`Прибрати ${phone} з адміністраторів`}
-                  >
-                    ×
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {activeSection === 'admins' && isSuperAdmin && <AdminAccessManager />}
 
       {activeSection === 'create' && (
         <form className="admin-create-card" onSubmit={handleCreateProduct}>

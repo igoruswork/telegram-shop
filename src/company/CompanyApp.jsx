@@ -37,8 +37,8 @@ import {
   telegramHandle,
   updateNode,
 } from './model';
-import { fetchRemote, isApprovedCompanyAdmin, isRemoteEnabled, readCache, saveDoc, seedDoc, writeCache } from './storage';
-import { loadStoredUser, USER_STORAGE_KEY } from '../lib/shopSession';
+import { fetchRemote, isRemoteEnabled, readCache, saveDoc, seedDoc, writeCache } from './storage';
+import { useAdminSession } from '../lib/adminAccess';
 import { copyToClipboard } from '../lib/clipboard';
 import { plannedStructure } from './planned';
 
@@ -1470,39 +1470,10 @@ function SettingsPanel({ doc, editMode, setEditMode, saveState, onMeta, onImport
 
 // ─── App ────────────────────────────────────────────────────
 
-function useCompanyAdmin() {
-  const [allowed, setAllowed] = useState(null);
-
-  useEffect(() => {
-    let requestId = 0;
-    const check = async () => {
-      const id = ++requestId;
-      const phone = loadStoredUser()?.phone;
-      setAllowed(phone ? null : false);
-      if (!phone) return;
-      const verified = await isApprovedCompanyAdmin(phone).catch(() => false);
-      if (id === requestId) setAllowed(verified && loadStoredUser()?.phone === phone);
-    };
-    const onStorage = (event) => {
-      if (event.key === USER_STORAGE_KEY || event.key === null) check();
-    };
-    const onPageShow = (event) => { if (event.persisted) check(); };
-    check();
-    window.addEventListener('storage', onStorage);
-    window.addEventListener('pageshow', onPageShow);
-    return () => {
-      requestId++;
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('pageshow', onPageShow);
-    };
-  }, []);
-
-  return allowed;
-}
-
 export default function CompanyApp() {
   useTheme();
-  const adminAccess = useCompanyAdmin();
+  const admin = useAdminSession();
+  const adminAccess = admin.ready ? Boolean(admin.session?.canPeople) : null;
   const canEdit = adminAccess === true && !PREVIEW_TOP;
   const cached = useMemo(() => readCache(), []);
   const [doc, setDoc] = useState(() => prepareDoc(cached?.doc || seedDoc()));

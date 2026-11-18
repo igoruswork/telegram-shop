@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         company: fileURLToPath(new URL('./company/index.html', import.meta.url)),
+        companyAdmin: fileURLToPath(new URL('./company/admin/index.html', import.meta.url)),
       },
     },
   },
