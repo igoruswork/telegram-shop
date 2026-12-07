@@ -1,4 +1,5 @@
 import { formatPrice, getBrandStyle } from '../lib/display';
+import { canOpenShopAdminSection } from '../lib/adminPermissions';
 import React, { useState, useMemo, useRef, useCallback, useDeferredValue, useEffect } from 'react';
 import { VirtualProductGrid } from '../components/VirtualProductGrid';
 
@@ -39,6 +40,15 @@ function HeaderIcon({ children }) {
 }
 
 function AdminShortcutIcon({ icon }) {
+  if (icon === 'login') {
+    return (
+      <HeaderIcon>
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4m-4 4v2" />
+      </HeaderIcon>
+    );
+  }
+
   if (icon === 'access') {
     return (
       <HeaderIcon>
@@ -101,6 +111,7 @@ export function CatalogPage({
   cartQtyByProductId,
   onUpdateQty,
   isAdmin,
+  isSuperAdmin,
   onAdminClick,
   adminLoginAvailable = false,
   onAdminLogin,
@@ -249,13 +260,13 @@ export function CatalogPage({
                 title="Вхід адміністратора"
                 onClick={onAdminLogin}
               >
-                <AdminShortcutIcon icon="settings" />
+                <AdminShortcutIcon icon="login" />
               </button>
             </div>
           )}
           {isAdmin && (
             <div className="catalog-admin-shortcuts" aria-label="Швидкі дії адміна">
-              {adminShortcuts.map((shortcut) => (
+              {adminShortcuts.filter((shortcut) => canOpenShopAdminSection(shortcut.section, isSuperAdmin)).map((shortcut) => (
                 <button
                   key={shortcut.section}
                   type="button"

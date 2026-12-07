@@ -65,10 +65,12 @@ export function useAdminSession() {
     }
     try {
       const session = await call('admin_session', { p_token: token });
-      if (!session && getAdminToken() === token) setAdminToken('');
+      if (getAdminToken() !== token) return;
+      if (!session) setAdminToken('');
       setState({ ready: true, session: session || null, checkedAt: Date.now() });
     } catch {
       // Without an answer from the server no admin rights are assumed.
+      if (getAdminToken() !== token) return;
       setState({ ready: true, session: null, checkedAt: Date.now() });
     }
   }, []);

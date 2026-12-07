@@ -1544,8 +1544,9 @@ function SettingsPanel({ doc, editMode, setEditMode, saveState, onMeta, onImport
 export default function CompanyApp() {
   useTheme();
   const admin = useAdminSession();
-  const adminAccess = admin.ready ? Boolean(admin.session?.canPeople) : null;
+  const adminAccess = admin.ready ? admin.session?.canPeople === true : null;
   const canEdit = adminAccess === true && !PREVIEW_TOP;
+  const canManageSettings = canEdit && admin.session?.isSuper === true;
   const cached = useMemo(() => readCache(), []);
   const [doc, setDoc] = useState(() => prepareDoc(cached?.doc || seedDoc()));
   const [history, setHistory] = useState([]);
@@ -1555,6 +1556,7 @@ export default function CompanyApp() {
   const [focusId, setFocusId] = useState(null);
   const [form, setForm] = useState(null); // { draft, isNew }
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsVisible = canManageSettings && settingsOpen;
   const [editing, setEditMode] = useState(false);
   const editMode = canEdit && editing;
   const [deleteId, setDeleteId] = useState(null);
@@ -1609,12 +1611,15 @@ export default function CompanyApp() {
   useEffect(() => {
     if (canEdit) return;
     clearTimeout(saveTimer.current);
-    setSettingsOpen(false);
     setEditMode(false);
     setForm(null);
     setDeleteId(null);
     setConfirm(null);
   }, [canEdit]);
+
+  useEffect(() => {
+    if (!canManageSettings) setSettingsOpen(false);
+  }, [canManageSettings]);
 
   // Only a verified admin can upload an unsynced draft from this device.
   useEffect(() => {
@@ -1689,13 +1694,13 @@ export default function CompanyApp() {
   }, []);
 
   // Inside Telegram the native Back button closes the top-most layer.
-  const layerOpen = Boolean(openId || form || settingsOpen || deleteId || confirm);
+  const layerOpen = Boolean(openId || form || settingsVisible || deleteId || confirm);
   const closeLayer = useRef(null);
   closeLayer.current = () => {
     if (confirm) setConfirm(null);
     else if (deleteId) setDeleteId(null);
     else if (form) setForm(null);
-    else if (settingsOpen) setSettingsOpen(false);
+    else if (settingsVisible) setSettingsOpen(false);
     else setOpenId(null);
   };
   useEffect(() => {
@@ -1873,13 +1878,16 @@ export default function CompanyApp() {
             {editMode && history.length ? (
               <IconButton icon="undo" label="Скасувати дію" onClick={undo} />
             ) : null}
-            {canEdit ? (
+            {canManageSettings ? (
               <IconButton
                 icon="settings"
                 label="Налаштування"
-                active={settingsOpen || editMode}
+                active={settingsVisible || editMode}
                 onClick={() => setSettingsOpen(true)}
               />
+            ) : null}
+            {canEdit && !canManageSettings && !editMode ? (
+              <IconButton icon="edit" label="Редагувати структуру" onClick={() => setEditMode(true)} />
             ) : null}
           </div>
         </div>
@@ -1989,7 +1997,7 @@ export default function CompanyApp() {
         ) : null}
       </Sheet>
 
-      <Sheet open={canEdit && settingsOpen} onClose={() => setSettingsOpen(false)} title="Налаштування">
+      <Sheet open={settingsVisible} onClose={() => setSettingsOpen(false)} title="Налаштування">
         <SettingsPanel
           doc={doc}
           editMode={editMode}

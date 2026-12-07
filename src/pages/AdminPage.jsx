@@ -1,4 +1,5 @@
 import { AdminAccessManager } from '../components/AdminAccessManager';
+import { canOpenShopAdminSection } from '../lib/adminPermissions';
 import { isHexColor } from '../lib/display';
 import './AdminPage.css';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
@@ -69,10 +70,6 @@ const accessTabs = [
   { id: 'blocked', label: 'Заблоковані' },
 ];
 const CATALOG_USERS_PAGE_SIZE = 50;
-
-function normalizeAdminSection(section) {
-  return adminSections.some((item) => item.id === section) ? section : DEFAULT_ADMIN_SECTION;
-}
 
 function normalizeAdminSectionOrder(value) {
   const requestedIds = Array.isArray(value) ? value : [];
@@ -173,13 +170,16 @@ export function AdminPage({
   const [edits, setEdits] = useState({});
   const [saving, setSaving] = useState({});
   const [saved, setSaved] = useState({});
-  const [activeSection, setActiveSection] = useState(() => normalizeAdminSection(initialSection));
+  const [requestedSection, setActiveSection] = useState(initialSection);
   const orderedAdminSections = useMemo(() => {
     const sectionById = new Map(adminSections.map((section) => [section.id, section]));
     return normalizeAdminSectionOrder(adminSectionOrder)
-      .filter((id) => isSuperAdmin || id !== 'admins')
+      .filter((id) => canOpenShopAdminSection(id, isSuperAdmin))
       .map((id) => sectionById.get(id));
   }, [adminSectionOrder, isSuperAdmin]);
+  const activeSection = orderedAdminSections.some((section) => section.id === requestedSection)
+    ? requestedSection
+    : DEFAULT_ADMIN_SECTION;
   const moveAdminSection = useCallback((sectionId, direction) => {
     const currentIndex = orderedAdminSections.findIndex((section) => section.id === sectionId);
     const targetIndex = currentIndex + direction;
@@ -239,7 +239,7 @@ export function AdminPage({
   }, []);
 
   useEffect(() => {
-    setActiveSection(normalizeAdminSection(initialSection));
+    setActiveSection(initialSection);
   }, [initialSection]);
 
   const loadCatalogUsers = useCallback(async () => {

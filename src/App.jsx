@@ -19,6 +19,7 @@ import { CatalogPage } from './pages/CatalogPage';
 import { isPhoneComplete, normalizePhoneInput } from './lib/phone';
 import { loadStoredUser, USER_STORAGE_KEY } from './lib/shopSession';
 import { adminHasAccess, useAdminSession } from './lib/adminAccess';
+import { canOpenShopAdminSection, isShopAdminForAccount } from './lib/adminPermissions';
 import { AdminPasswordForm } from './components/AdminPasswordForm';
 import { ShopSnowfall } from './components/ShopSnowfall';
 import { isComingSoon } from './lib/productDisplay';
@@ -227,10 +228,12 @@ export default function App() {
   const [accessChecked, setAccessChecked] = useState(!storedUser);
   const [gateData, setGateData] = useState(storedUser || { phone: '', lastName: '' });
   const [accessSession, setAccessSession] = useState(null);
-  // Shop administration needs a signed-in administrator with the Shop right.
+  // The verified admin session must belong to the current catalog account.
   const adminSession = useAdminSession();
-  const isAdmin = Boolean(adminSession.session?.canShop);
-  const [adminLoginAvailable, setAdminLoginAvailable] = useState(false);
+  const isAdmin = isShopAdminForAccount(adminSession.session, gateData.phone);
+  const isSuperAdmin = isAdmin && adminSession.session.isSuper === true;
+  const [adminLoginPhone, setAdminLoginPhone] = useState('');
+  const adminLoginAvailable = adminLoginPhone !== '' && adminLoginPhone === gateData.phone;
   const [adminLoginOpen, setAdminLoginOpen] = useState(false);
 
   const { page, selectedProduct, initialAdminSection, catalogState, cartOpen, navigation } =
@@ -243,13 +246,14 @@ export default function App() {
   // This phone may sign in as a shop administrator: offer the password prompt.
   useEffect(() => {
     if (!authorized || !adminSession.ready || isAdmin) {
-      setAdminLoginAvailable(false);
+      setAdminLoginPhone('');
       return undefined;
     }
+    const phone = gateData.phone;
     let cancelled = false;
-    adminHasAccess(normalizePhoneInput(gateData.phone), 'shop')
-      .then((allowed) => { if (!cancelled) setAdminLoginAvailable(allowed === true); })
-      .catch(() => { if (!cancelled) setAdminLoginAvailable(false); });
+    adminHasAccess(phone, 'shop')
+      .then((allowed) => { if (!cancelled) setAdminLoginPhone(allowed === true ? phone : ''); })
+      .catch(() => { if (!cancelled) setAdminLoginPhone(''); });
     return () => { cancelled = true; };
   }, [adminSession.checkedAt, adminSession.ready, authorized, gateData.phone, isAdmin]);
 
@@ -907,11 +911,19 @@ export default function App() {
   }, [haptic, navigation]);
 
   const openAdmin = useCallback((section = 'details') => {
+    if (!isAdmin || !canOpenShopAdminSection(section, isSuperAdmin)) return;
     haptic('light');
     navigation.openAdmin(section);
-  }, [haptic, navigation]);
+  }, [haptic, isAdmin, isSuperAdmin, navigation]);
 
   const closeAdmin = goBack;
+
+  const loginShopAdmin = async (password) => {
+    const session = await adminSession.login(password);
+    if (!session || isShopAdminForAccount(session, gateData.phone)) return session;
+    void adminSession.logout();
+    throw new Error('Цей пароль не надає доступу до магазину для поточного номера.');
+  };
 
   // ─── Гейт ────────────────────────────────────────────
   const handleAuthorized = useCallback((data) => {
@@ -934,8 +946,12 @@ export default function App() {
     navigation.openCart();
   }, [haptic, navigation]);
 
+  const logoutAdmin = adminSession.logout;
   const handleLogout = useCallback(() => {
     haptic('light');
+    void logoutAdmin();
+    setAdminLoginOpen(false);
+    setAdminLoginPhone('');
     localStorage.removeItem(USER_STORAGE_KEY);
     setAuthorized(false);
     setAccessSession(null);
@@ -943,7 +959,7 @@ export default function App() {
     setGateData({ phone: '', lastName: '' });
     navigation.reset();
     setCart([]);
-  }, [haptic, navigation]);
+  }, [haptic, logoutAdmin, navigation]);
 
   // ─── Рендер ──────────────────────────────────────────
 
@@ -981,6 +997,7 @@ export default function App() {
           cartQtyByProductId={cartQtyByProductId}
           onUpdateQty={updateQty}
           isAdmin={isAdmin}
+          isSuperAdmin={isSuperAdmin}
           onAdminClick={openAdmin}
           adminLoginAvailable={adminLoginAvailable}
           onAdminLogin={() => setAdminLoginOpen(true)}
@@ -1030,7 +1047,7 @@ export default function App() {
             onPaymentExtraDetailsChange={setPaymentExtraDetailsSetting}
             onPaymentCardVisibilityChange={setPaymentCardVisibilitySetting}
             initialSection={initialAdminSection}
-            isSuperAdmin={adminSession.session?.isSuper === true}
+            isSuperAdmin={isSuperAdmin}
             adminSectionOrder={adminSectionOrder}
             onAdminSectionOrderChange={setAdminSectionOrderSetting}
             currentAdminPhone={gateData.phone}
@@ -1038,14 +1055,14 @@ export default function App() {
         </React.Suspense>
       )}
 
-      {adminLoginOpen && (
+      {adminLoginOpen && adminLoginAvailable && !isAdmin && (
         <div className="adm-overlay" role="dialog" aria-modal="true" aria-label="Вхід адміністратора">
           <div className="adm-dialog">
             <div className="adm-dialog-head">
               <h2>Вхід адміністратора</h2>
               <button type="button" className="adm-close" aria-label="Закрити" onClick={() => setAdminLoginOpen(false)}>×</button>
             </div>
-            <AdminPasswordForm onLogin={adminSession.login} onSuccess={() => setAdminLoginOpen(false)} />
+            <AdminPasswordForm onLogin={loginShopAdmin} onSuccess={() => setAdminLoginOpen(false)} />
           </div>
         </div>
       )}
