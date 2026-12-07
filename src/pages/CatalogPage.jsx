@@ -109,12 +109,6 @@ export function CatalogPage({
   brandColors,
   brandDiscounts,
   defaultBrandColor,
-  paymentDetails,
-  paymentIban,
-  paymentCardColor,
-  paymentTaxId,
-  paymentExtraDetails,
-  paymentCardVisibility,
   userName,
   onLogout,
 }) {
@@ -395,12 +389,7 @@ export function CatalogPage({
               brandColors={brandColors}
               brandDiscounts={brandDiscounts}
               defaultBrandColor={defaultBrandColor}
-              paymentDetails={paymentDetails}
-              paymentIban={paymentIban}
-              paymentCardColor={paymentCardColor}
-              paymentTaxId={paymentTaxId}
-              paymentExtraDetails={paymentExtraDetails}
-              paymentCardVisibility={paymentCardVisibility}
+              onPeopleClick={saveState}
             />
           )}
         </>

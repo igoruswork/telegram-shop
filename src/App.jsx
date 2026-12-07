@@ -984,12 +984,6 @@ export default function App() {
           brandColors={brandColors}
           brandDiscounts={brandDiscounts}
           defaultBrandColor={defaultBrandColor}
-          paymentDetails={paymentDetails}
-          paymentIban={paymentIban}
-          paymentCardColor={paymentCardColor}
-          paymentTaxId={paymentTaxId}
-          paymentExtraDetails={paymentExtraDetails}
-          paymentCardVisibility={paymentCardVisibility}
           userName={gateData.lastName}
           onLogout={handleLogout}
         />

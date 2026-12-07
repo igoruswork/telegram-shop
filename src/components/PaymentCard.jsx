@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { copyToClipboard } from '../lib/clipboard';
 
 function getCardStyle(color) {
@@ -25,8 +25,7 @@ function CopyIcon({ copied }) {
   </svg>;
 }
 
-export function PaymentCard({ details, iban, color, taxId, extraDetails, visibility, expanded = false, onToggle, onHeightChange, preview = false }) {
-  const cardRef = useRef(null);
+export function PaymentCard({ details, iban, color, taxId, extraDetails, visibility, expanded = false, onToggle, preview = false }) {
   const timerRef = useRef(null);
   const [copyStatus, setCopyStatus] = useState('');
   const cardStyle = useMemo(() => getCardStyle(color), [color]);
@@ -40,14 +39,6 @@ export function PaymentCard({ details, iban, color, taxId, extraDetails, visibil
   const copied = copyStatus === 'copied';
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
-  useLayoutEffect(() => {
-    if (!onHeightChange || !expanded || !cardRef.current) return;
-    const measure = () => onHeightChange(Math.ceil(cardRef.current.getBoundingClientRect().height) + 12);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(cardRef.current);
-    return () => observer.disconnect();
-  }, [expanded, onHeightChange]);
 
   async function handleCopy() {
     if (!showIban) return;
@@ -57,7 +48,7 @@ export function PaymentCard({ details, iban, color, taxId, extraDetails, visibil
     timerRef.current = window.setTimeout(() => setCopyStatus(''), 2400);
   }
 
-  return <aside ref={cardRef} className={`payment-card payment-card--aurora ${expanded ? 'payment-card--expanded' : ''} ${preview ? 'payment-card--preview' : ''}`} style={cardStyle} aria-label="Реквізити для оплати">
+  return <aside className={`payment-card payment-card--aurora ${expanded ? 'payment-card--expanded' : ''} ${preview ? 'payment-card--preview' : ''}`} style={cardStyle} aria-label="Реквізити для оплати">
     <div className="payment-card-art" aria-hidden="true"><i /><i /><i /></div>
     <button type="button" className="payment-card-open" onClick={onToggle} aria-expanded={expanded} aria-label={expanded ? 'Згорнути реквізити' : 'Відкрити реквізити'}>
       <span className="payment-card-topline"><span><i aria-hidden="true" /> ДЛЯ ОПЛАТИ</span><svg className="payment-card-symbol" viewBox="0 0 32 20" fill="none" aria-hidden="true"><path d="M1 15C8 2 17 1 31 6" /><path d="M5 19C12 8 21 6 31 10" /></svg></span>

@@ -167,6 +167,7 @@ button:disabled {
 
 .co-toolbar {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin: 10px auto 0;
   max-width: 1200px;
@@ -212,29 +213,90 @@ button:disabled {
 }
 
 .co-view-toggle {
-  display: flex;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  flex: none;
   padding: 3px;
   border-radius: 12px;
   background: var(--co-surface);
   border: 1px solid var(--co-border);
-  flex: none;
+}
+
+.co-view-toggle::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / 2);
+  border-radius: 9px;
+  background: var(--co-accent);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--co-accent) 28%, transparent);
+  transform: translateX(0);
+  pointer-events: none;
+  content: '';
+}
+
+.co-view-toggle[data-view='list']::before {
+  transform: translateX(100%);
 }
 
 .co-view-toggle button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 32px;
+  min-width: 44px;
   padding: 0 12px;
   border-radius: 9px;
   font-size: 14px;
   font-weight: 700;
+  line-height: 1;
   color: var(--co-text-2);
 }
 
-.co-view-toggle button.is-active {
-  background: var(--co-accent);
+.co-view-toggle button[aria-pressed='true'] {
   color: var(--co-accent-ink);
+}
+
+.co-view-toggle button[aria-pressed='true']:focus-visible {
+  outline-color: var(--co-accent-ink);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .co-view-toggle button[aria-pressed='false']:hover {
+    background: color-mix(in srgb, var(--co-accent) 12%, transparent);
+    color: var(--co-text);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .co-view-toggle::before {
+    transition: transform 240ms cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+
+  .co-view-toggle button {
+    transition: color 170ms ease, background-color 170ms ease;
+  }
+
+  .co-view-toggle .co-icon {
+    transition: transform 150ms ease;
+    animation: co-view-invite 460ms 350ms ease-out;
+  }
+
+  .co-view-toggle button + button .co-icon {
+    animation-delay: 510ms;
+  }
+
+  .co-view-toggle button:active .co-icon {
+    transform: scale(0.87);
+  }
+}
+
+@keyframes co-view-invite {
+  45% { transform: translateY(-2px) scale(1.14); }
 }
 
 .co-edit-banner {
@@ -1521,12 +1583,13 @@ button:disabled {
 }
 
 @media (max-width: 480px) {
-  .co-view-toggle button span {
-    display: none;
-  }
-
   .co-view-toggle button {
-    padding: 0 10px;
+    flex-direction: column;
+    gap: 3px;
+    width: 48px;
+    height: 44px;
+    padding: 0 4px;
+    font-size: 10px;
   }
 
   .co-brand h1 {
@@ -1732,9 +1795,7 @@ mark {
   }
 
   .co-view-toggle button {
-    height: 36px;
-    min-width: 44px;
-    justify-content: center;
+    height: 44px;
   }
 
   .co-crumbs button {

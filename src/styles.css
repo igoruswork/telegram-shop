@@ -1788,6 +1788,159 @@ body {
   animation: none;
 }
 
+.people-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 13px 10px 9px;
+  overflow: hidden;
+  border: 1px solid #6855a1;
+  border-radius: 19px;
+  background:
+    radial-gradient(ellipse at 101% 0%, #7252ba, transparent 63%),
+    linear-gradient(145deg, #252049, #35276a 85%);
+  box-shadow: 0 7px 17px #30236738, inset 0 1px #ffffff26;
+  color: #fff;
+  text-decoration: none;
+}
+
+.people-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle, #d9c6ff70 0.65px, transparent 1px) 0 0 / 7px 7px;
+  mask-image: radial-gradient(ellipse at 100% 12%, #000, transparent 63%);
+  pointer-events: none;
+  content: '';
+}
+
+.people-card:focus-visible {
+  outline: 2px solid #eee6ff;
+  outline-offset: -4px;
+}
+
+.people-card:active .people-card-action {
+  background: #ded2ff;
+}
+
+.people-card-copy {
+  display: grid;
+  gap: 5px;
+  max-width: 58%;
+  margin-inline-start: 2px;
+}
+
+.people-card-title {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.people-card-description {
+  color: #e8defd;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.people-card-diagram {
+  position: absolute;
+  inset: 13px 8px auto auto;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: clamp(40px, 34%, 72px);
+  pointer-events: none;
+}
+
+.people-card-diagram::before {
+  position: absolute;
+  inset: 25px auto auto 50%;
+  width: 1px;
+  height: 7px;
+  background: #cdb7fb;
+  content: '';
+}
+
+.people-card-diagram-lead {
+  display: grid;
+  width: 29px;
+  height: 25px;
+  place-items: center;
+  border: 1px solid #f1e5ff;
+  border-radius: 8px;
+  background: linear-gradient(150deg, #f0e7ff, #c7aefb);
+  box-shadow: 0 2px 8px #21113b60;
+  color: #4a2b82;
+}
+
+.people-card-diagram-branch {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.people-card-diagram-branch::before {
+  position: absolute;
+  inset: -6px 9px 100%;
+  border: 1px solid #cdb7fb;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  content: '';
+}
+
+.people-card-diagram-branch > span {
+  display: grid;
+  width: 19px;
+  height: 17px;
+  place-items: center;
+  border: 1px solid #dbc8ff9c;
+  border-radius: 5px;
+  background: #c3a4ff30;
+  color: #f0e4ff;
+}
+
+.people-card-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 5px 4px 10px;
+  border-radius: 11px;
+  background: #f3ecff;
+  box-shadow: 0 2px 6px #1e123a44;
+  color: #34245d;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.people-card-arrow {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 7px;
+  background: #e2d4ff;
+  color: #4c3087;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .people-card-arrow svg {
+    transition: transform 150ms ease;
+  }
+
+  .people-card:hover .people-card-arrow svg {
+    transform: translateX(2px);
+  }
+}
+
 @media (min-width: 900px) {
   .virtual-product-grid {
     max-width: 1280px;
@@ -1865,8 +2018,6 @@ body {
 .payment-card-copy-full.is-copied { background: rgba(var(--payment-card-ink-rgb), .14); }
 
 .payment-card--expanded { height: auto; min-height: 180px; border-radius: 24px; }
-
-.virtual-product-grid > .payment-card--expanded { position: absolute; top: 0; right: 16px; left: 16px; z-index: 3; }
 
 .payment-card--expanded .payment-card-open { height: auto; padding: 18px 20px 13px; gap: 13px; }
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../company/Icons';
 import { CatalogProductCard } from './CatalogProductCard';
-import { PaymentCard } from './PaymentCard';
 
 const MOBILE_COLUMNS = 2;
 const DESKTOP_COLUMNS = 5;
@@ -9,8 +9,8 @@ const DESKTOP_GAP = 16;
 const MOBILE_HORIZONTAL_PADDING = 32;
 const DESKTOP_HORIZONTAL_PADDING = 48;
 const OVERSCAN_ROWS = 4;
-const MOBILE_INFO_CARD_HEIGHT = 124;
-const MOBILE_INFO_CARD_EXPANDED_HEIGHT = 300;
+const PEOPLE_CARD_HEIGHT = 132;
+const MOBILE_LEFT_OFFSET = PEOPLE_CARD_HEIGHT + MOBILE_GAP;
 
 function getColumns() {
   return window.matchMedia('(min-width: 900px)').matches ? DESKTOP_COLUMNS : MOBILE_COLUMNS;
@@ -50,20 +50,13 @@ export function VirtualProductGrid({
   brandColors,
   brandDiscounts,
   defaultBrandColor,
-  paymentDetails,
-  paymentIban,
-  paymentCardColor,
-  paymentTaxId,
-  paymentExtraDetails,
-  paymentCardVisibility,
+  onPeopleClick,
 }) {
   const gridRef = useRef(null);
   const frameRef = useRef(0);
   const [columns, setColumns] = useState(() => getColumns());
   const [gridMetrics, setGridMetrics] = useState(() => ({ top: 0, width: window.innerWidth }));
   const [scrollY, setScrollY] = useState(() => window.scrollY);
-  const [paymentCardExpanded, setPaymentCardExpanded] = useState(false);
-  const [expandedHeight, setExpandedHeight] = useState(MOBILE_INFO_CARD_EXPANDED_HEIGHT);
 
   const rows = useMemo(() => splitIntoRows(products, columns), [products, columns]);
   const mobileColumns = useMemo(() => ({
@@ -75,23 +68,17 @@ export function VirtualProductGrid({
   const relativeTop = Math.max(0, scrollY - gridMetrics.top);
   const relativeBottom = Math.max(0, viewportBottom - gridMetrics.top);
   const mobileLayout = columns === MOBILE_COLUMNS;
-  const paymentCardEnabled = paymentCardVisibility?.enabled !== false;
-  const paymentCardIsExpanded = paymentCardEnabled && paymentCardExpanded;
-  const mobileLeftOffset = paymentCardEnabled
-    ? (paymentCardIsExpanded ? expandedHeight : MOBILE_INFO_CARD_HEIGHT)
-    : 0;
-  const mobileRightOffset = paymentCardIsExpanded ? expandedHeight : 0;
   const mobileLeftRange = getVisibleRange(
     mobileColumns.left.length,
     rowHeight,
-    mobileLeftOffset,
+    MOBILE_LEFT_OFFSET,
     relativeTop,
     relativeBottom
   );
   const mobileRightRange = getVisibleRange(
     mobileColumns.right.length,
     rowHeight,
-    mobileRightOffset,
+    0,
     relativeTop,
     relativeBottom
   );
@@ -100,8 +87,8 @@ export function VirtualProductGrid({
   const visibleRows = rows.slice(startIndex, endIndex);
   const totalHeight = mobileLayout
     ? Math.max(
-      mobileLeftOffset + mobileColumns.left.length * rowHeight,
-      mobileRightOffset + mobileColumns.right.length * rowHeight
+      MOBILE_LEFT_OFFSET + mobileColumns.left.length * rowHeight,
+      mobileColumns.right.length * rowHeight
     )
     : rows.length * rowHeight;
 
@@ -162,32 +149,24 @@ export function VirtualProductGrid({
     >
       {mobileLayout && (
         <>
-          {paymentCardIsExpanded && (
-            <PaymentCard
-              details={paymentDetails}
-              iban={paymentIban}
-              color={paymentCardColor}
-              taxId={paymentTaxId}
-              extraDetails={paymentExtraDetails}
-              visibility={paymentCardVisibility}
-              expanded
-              onHeightChange={setExpandedHeight}
-              onToggle={() => setPaymentCardExpanded(false)}
-            />
-          )}
           <div className="virtual-product-grid-mobile-column virtual-product-grid-mobile-column--left">
-            {paymentCardEnabled && !paymentCardIsExpanded && (
-              <PaymentCard
-                details={paymentDetails}
-                iban={paymentIban}
-                color={paymentCardColor}
-                taxId={paymentTaxId}
-                extraDetails={paymentExtraDetails}
-                visibility={paymentCardVisibility}
-                expanded={false}
-                onToggle={() => setPaymentCardExpanded(true)}
-              />
-            )}
+            <a className="people-card" href="./company/" onClick={onPeopleClick} style={{ height: PEOPLE_CARD_HEIGHT }}>
+              <span className="people-card-copy">
+                <strong className="people-card-title">Піпл</strong>
+                <span className="people-card-description">Структура компанії</span>
+              </span>
+              <span className="people-card-diagram" aria-hidden="true">
+                <span className="people-card-diagram-lead"><Icon name="user" size={15} /></span>
+                <span className="people-card-diagram-branch">
+                  <span><Icon name="user" size={11} /></span>
+                  <span><Icon name="user" size={11} /></span>
+                </span>
+              </span>
+              <span className="people-card-action">
+                Відкрити
+                <span className="people-card-arrow"><Icon name="chevron" size={15} /></span>
+              </span>
+            </a>
             {mobileColumns.left.slice(mobileLeftRange.start, mobileLeftRange.end).map((product, index) => {
               const productIndex = mobileLeftRange.start + index;
 
@@ -203,7 +182,7 @@ export function VirtualProductGrid({
                   brandDiscounts={brandDiscounts}
                   defaultBrandColor={defaultBrandColor}
                   imagePriority={productIndex < 3 ? 'high' : 'auto'}
-                  cardStyle={{ transform: `translateY(${mobileLeftOffset + productIndex * rowHeight}px)` }}
+                  cardStyle={{ transform: `translateY(${MOBILE_LEFT_OFFSET + productIndex * rowHeight}px)` }}
                 />
               );
             })}
@@ -224,7 +203,7 @@ export function VirtualProductGrid({
                   brandDiscounts={brandDiscounts}
                   defaultBrandColor={defaultBrandColor}
                   imagePriority={productIndex < 3 ? 'high' : 'auto'}
-                  cardStyle={{ transform: `translateY(${mobileRightOffset + productIndex * rowHeight}px)` }}
+                  cardStyle={{ transform: `translateY(${productIndex * rowHeight}px)` }}
                 />
               );
             })}

@@ -1821,11 +1821,11 @@ export default function CompanyApp() {
               </button>
             ) : <kbd className="co-kbd" aria-hidden="true">/</kbd>}
           </label>
-          <div className="co-view-toggle" role="group" aria-label="Вигляд">
-            <button type="button" aria-pressed={view === 'tree'} title="Схема" className={view === 'tree' ? 'is-active' : ''} onClick={() => changeView('tree')}>
+          <div className="co-view-toggle" data-view={view} role="group" aria-label="Вигляд оргструктури">
+            <button type="button" aria-pressed={view === 'tree'} onClick={() => changeView('tree')}>
               <Icon name="tree" size={16} /> <span>Схема</span>
             </button>
-            <button type="button" aria-pressed={view === 'list'} title="Список" className={view === 'list' ? 'is-active' : ''} onClick={() => changeView('list')}>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}>
               <Icon name="list" size={16} /> <span>Список</span>
             </button>
           </div>
