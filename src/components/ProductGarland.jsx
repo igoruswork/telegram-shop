@@ -69,7 +69,7 @@ export function ProductGarland({ position }) {
       <span className="product-garland-wire" style={{ '--garland-curves': curves }}>
         {Array.from({ length: curves }, (_, index) => <span key={index} />)}
       </span>
-      {bulbs.map(([offset, drop, tilt, size, color]) => (
+      {bulbs.map(([offset, drop, tilt, size, color], index) => (
         <span
           key={offset}
           className="product-garland-bulb"
@@ -79,6 +79,7 @@ export function ProductGarland({ position }) {
             '--bulb-angle': `${tilt}deg`,
             '--bulb-size': `${size}px`,
             '--bulb-color': color,
+            '--bulb-delay': `${-index * 370}ms`,
           }}
         />
       ))}
