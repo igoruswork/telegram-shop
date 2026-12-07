@@ -590,6 +590,7 @@ body {
 }
 
 .product-card {
+  --product-garland-depth: 32px;
   background: var(--card-bg);
   backdrop-filter: blur(12px);
   border: none;
@@ -796,7 +797,7 @@ body {
 
 .product-badge {
   position: absolute;
-  top: 8px;
+  top: var(--product-garland-depth, 8px);
   left: 8px;
   padding: 3px 10px;
   border-radius: 8px;
@@ -1309,7 +1310,7 @@ body {
 
 .product-card-cart-mark {
   position: absolute;
-  top: 10px;
+  top: var(--product-garland-depth);
   right: 10px;
   z-index: 5;
   min-width: 28px;
@@ -1337,7 +1338,7 @@ body {
 
 .product-card-img {
   object-fit: contain;
-  padding: 12px;
+  padding: var(--product-garland-depth, 12px) 12px 12px;
   background: transparent;
 }
 
@@ -1531,6 +1532,59 @@ body {
 
 .catalog-header {
   transition: padding 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.app-shell--catalog {
+  isolation: isolate;
+}
+
+.app-shell--catalog::before,
+.app-shell--catalog::after {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+}
+
+.app-shell--catalog::before {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse at 86% 9%, #9d8cca 0%, transparent 58%),
+    radial-gradient(ellipse at 4% 65%, #659fba 0%, transparent 56%),
+    linear-gradient(155deg, #5979a6 12%, #6677a8 62%, #544b7e);
+}
+
+.app-shell--catalog::after {
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 7% 20%, #35b5cf4d, transparent 51%),
+    radial-gradient(ellipse at 92% 66%, #9b6df447, transparent 55%),
+    linear-gradient(124deg, transparent 35%, #6a95ef26 49%, transparent 66%);
+  animation: catalog-background-glow 19s ease-in-out infinite alternate;
+}
+
+@keyframes catalog-background-glow {
+  from { opacity: 0.5; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.13) translate3d(-2%, 2%, 0); }
+}
+
+.app-shell--catalog .catalog-header {
+  background: linear-gradient(180deg, #506890f5, #6276a2eb);
+  border-bottom-color: #c3d6ff26;
+  box-shadow: 0 8px 24px #080d2259;
+}
+
+.app-shell--catalog .no-results {
+  margin-inline: 16px;
+  border-radius: 16px;
+  background: #24345ec7;
+  color: #f4f7ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell--catalog::after {
+    animation: none;
+  }
 }
 
 .scroll-top-fab {

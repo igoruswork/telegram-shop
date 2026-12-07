@@ -182,6 +182,7 @@ export function VirtualProductGrid({
                   brandDiscounts={brandDiscounts}
                   defaultBrandColor={defaultBrandColor}
                   imagePriority={productIndex < 3 ? 'high' : 'auto'}
+                  garlandPosition={productIndex * MOBILE_COLUMNS + 1}
                   cardStyle={{ transform: `translateY(${MOBILE_LEFT_OFFSET + productIndex * rowHeight}px)` }}
                 />
               );
@@ -203,6 +204,7 @@ export function VirtualProductGrid({
                   brandDiscounts={brandDiscounts}
                   defaultBrandColor={defaultBrandColor}
                   imagePriority={productIndex < 3 ? 'high' : 'auto'}
+                  garlandPosition={productIndex * MOBILE_COLUMNS}
                   cardStyle={{ transform: `translateY(${productIndex * rowHeight}px)` }}
                 />
               );
@@ -231,6 +233,7 @@ export function VirtualProductGrid({
                 brandDiscounts={brandDiscounts}
                 defaultBrandColor={defaultBrandColor}
                 imagePriority={rowIndex === 0 && productIndex < 4 ? 'high' : 'auto'}
+                garlandPosition={rowIndex * columns + productIndex}
               />
             ))}
           </div>

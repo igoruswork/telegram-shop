@@ -1,5 +1,6 @@
 import { formatPrice, getBadgeClass, getBrandStyle } from '../lib/display';
 import React, { useCallback, useMemo } from 'react';
+import { ProductGarland } from './ProductGarland';
 import { SafeImage } from './SafeImage';
 import { normalizeProductBadge, productDisplayText, isComingSoon } from '../lib/productDisplay';
 import { getProductDiscountedPrice } from '../lib/brandDiscounts';
@@ -14,6 +15,7 @@ export const CatalogProductCard = React.memo(function CatalogProductCard({
   brandDiscounts,
   defaultBrandColor,
   imagePriority = 'auto',
+  garlandPosition = 0,
   cardStyle,
 }) {
   const soon = isComingSoon(product);
@@ -54,6 +56,7 @@ export const CatalogProductCard = React.memo(function CatalogProductCard({
         }}
       >
         <div className="product-card-imgwrap">
+          <ProductGarland position={garlandPosition} />
           {badge && (
             <span className={`product-badge ${soon ? 'soon' : getBadgeClass(badge)}`}>{badge}</span>
           )}

@@ -20,6 +20,7 @@ import { isPhoneComplete, normalizePhoneInput } from './lib/phone';
 import { loadStoredUser, USER_STORAGE_KEY } from './lib/shopSession';
 import { adminHasAccess, useAdminSession } from './lib/adminAccess';
 import { AdminPasswordForm } from './components/AdminPasswordForm';
+import { ShopSnowfall } from './components/ShopSnowfall';
 import { isComingSoon } from './lib/productDisplay';
 import { getProductDiscountedPrice, normalizeBrandDiscounts } from './lib/brandDiscounts';
 import { normalizeOrderIssueTemplate, validateOrderIssueTemplate } from './lib/orderIssueTemplate';
@@ -952,15 +953,19 @@ export default function App() {
 
   if (!authorized) {
     return (
-      <GatePage
-        onAuthorized={handleAuthorized}
-        tgUserId={user?.id}
-      />
+      <>
+        <ShopSnowfall />
+        <GatePage
+          onAuthorized={handleAuthorized}
+          tgUserId={user?.id}
+        />
+      </>
     );
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${page === 'catalog' ? ' app-shell--catalog' : ''}`}>
+      {page !== 'admin' && <ShopSnowfall />}
       {page === 'catalog' && (
         <CatalogPage
           products={products}
