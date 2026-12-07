@@ -44,6 +44,7 @@ import { plannedStructure } from './planned';
 
 const VIEW_KEY = 'company-structure:view';
 const HISTORY_LIMIT = 40;
+const ADDITIONAL_LEADERSHIP = new Set(['Халипа Олена', 'Каган Марина']);
 
 // Dev server only: /company/?top shows the planned structure (see
 // planned.js) on top of the live data, without saving anything.
@@ -421,7 +422,9 @@ function OrgCard({ node, ctx, compact }) {
             <Avatar node={node} color={color} size={isRoot ? 48 : compact ? 34 : node.large ? 56 : 40} />
             <span className="co-card-text">
               <span className="co-card-name">{displayName(node)}</span>
-              <span className="co-card-title">{roleLine(node) || '—'}</span>
+              <span className="co-card-title">
+                {roleLine(node) || '—'}<LeadershipBadge node={node} />
+              </span>
               {!compact && node.brands ? <span className="co-card-brands">{node.brands}</span> : null}
             </span>
           </>
@@ -441,6 +444,15 @@ function OrgCard({ node, ctx, compact }) {
 function roleLine(node) {
   if (isGroup(node)) return `${node.count} ${pluralPeople(node.count)}`;
   return isBlank(node) ? 'не заповнено' : node.title;
+}
+
+function isLeadership(node) {
+  return node.type === 'person' && (node.head || ADDITIONAL_LEADERSHIP.has(node.name));
+}
+
+function LeadershipBadge({ node }) {
+  if (!isLeadership(node)) return null;
+  return <>{' '}<span className="co-tag">керівництво</span></>;
 }
 
 function pluralPeople(count) {
@@ -729,7 +741,7 @@ function ListNode({ node, ctx, depth }) {
             <span className="co-card-name">{displayName(node)}</span>
             <span className="co-card-title">
               {node.type === 'unit' ? `${total} ${pluralPeople(total)}` : roleLine(node)}
-              {node.head ? <span className="co-tag">керівництво</span> : null}
+              <LeadershipBadge node={node} />
             </span>
           </span>
           {node.type !== 'unit' && kids.length ? <span className="co-badge">{kids.length}</span> : null}
@@ -842,6 +854,7 @@ function SearchResults({ doc, query, onOpen, onClear }) {
               </span>
               <span className="co-card-title">
                 {node.type === 'unit' ? 'Підрозділ' : isGroup(node) || isBlank(node) ? roleLine(node) : <Highlight text={node.title} query={q} />}
+                <LeadershipBadge node={node} />
               </span>
               {snippet ? (
                 <span className="co-card-brands">{snippet.label}: <Highlight text={snippet.text} query={q} /></span>
@@ -887,9 +900,10 @@ function NodeDetails({ doc, nodeId, today, onOpen, onEdit, onAdd, onAddBlank, on
   const color = resolveColor(doc, node.id);
   const ancestors = getAncestors(doc, node.id);
   // Reports to the nearest person above, or to the heads of the parent unit.
+  const showManagers = node.type === 'person' && !isLeadership(node);
   const parent = index.byId.get(node.parentId);
-  const boss = [...ancestors].reverse().find((a) => a.type === 'person');
-  const unitBosses = parent && !node.head
+  const boss = showManagers ? [...ancestors].reverse().find((a) => a.type === 'person') : null;
+  const unitBosses = showManagers && parent
     ? unitHeads(parent, index.children.get(parent.id) || [], index).filter((h) => !isBlank(h))
     : [];
   const managers = unitBosses.length ? unitBosses : boss ? [boss] : [];
@@ -920,6 +934,7 @@ function NodeDetails({ doc, nodeId, today, onOpen, onEdit, onAdd, onAddBlank, on
             {node.type === 'unit'
               ? `Підрозділ · ${countPeople(doc, node.id)} ${pluralPeople(countPeople(doc, node.id))}`
               : isBlank(node) ? 'Картку ще не заповнено' : isGroup(node) ? `Загальна картка · ${roleLine(node)}` : node.title}
+            <LeadershipBadge node={node} />
           </div>
           {node.type === 'person' && node.birthday ? (
             <div className={`co-birthday ${isBirthdayToday(node, today) ? 'is-today' : ''}`}>
@@ -996,7 +1011,7 @@ function NodeDetails({ doc, nodeId, today, onOpen, onEdit, onAdd, onAddBlank, on
         </div>
       ) : null}
 
-      {managers.length && node.type === 'person' ? (
+      {managers.length > 0 ? (
         <div className="co-section">
           <div className="co-section-title">{managers.length > 1 ? 'Керівники' : 'Керівник'}</div>
           <div className="co-people">
