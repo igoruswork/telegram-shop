@@ -7,3 +7,7 @@ export function isShopAdminForAccount(session, phone) {
 export function canOpenShopAdminSection(section, isSuperAdmin) {
   return isSuperAdmin === true || !superOnlyShopSections.has(section);
 }
+
+export function canEditPeople(session, fromShop) {
+  return !fromShop && session?.canPeople === true;
+}

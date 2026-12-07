@@ -39,6 +39,8 @@ import {
 } from './model';
 import { fetchRemote, isRemoteEnabled, readCache, saveDoc, seedDoc, writeCache } from './storage';
 import { useAdminSession } from '../lib/adminAccess';
+import { canEditPeople } from '../lib/adminPermissions';
+import { openedPeopleFromShop } from '../lib/shopSession';
 import { copyToClipboard } from '../lib/clipboard';
 import { plannedStructure } from './planned';
 
@@ -1544,9 +1546,17 @@ function SettingsPanel({ doc, editMode, setEditMode, saveState, onMeta, onImport
 export default function CompanyApp() {
   useTheme();
   const admin = useAdminSession();
-  const adminAccess = admin.ready ? admin.session?.canPeople === true : null;
+  const fromShop = useMemo(() => openedPeopleFromShop(window.location.href, document.referrer), []);
+  const adminAccess = admin.ready ? canEditPeople(admin.session, fromShop) : null;
   const canEdit = adminAccess === true && !PREVIEW_TOP;
   const canManageSettings = canEdit && admin.session?.isSuper === true;
+  useEffect(() => {
+    if (!fromShop) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('from') === 'shop') return;
+    url.searchParams.set('from', 'shop');
+    window.history.replaceState(window.history.state, '', url);
+  }, [fromShop]);
   const cached = useMemo(() => readCache(), []);
   const [doc, setDoc] = useState(() => prepareDoc(cached?.doc || seedDoc()));
   const [history, setHistory] = useState([]);

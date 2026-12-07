@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../company/Icons';
+import { SHOP_PEOPLE_LINK } from '../lib/shopSession';
 import { CatalogProductCard } from './CatalogProductCard';
 
 const MOBILE_COLUMNS = 2;
@@ -150,7 +151,7 @@ export function VirtualProductGrid({
       {mobileLayout && (
         <>
           <div className="virtual-product-grid-mobile-column virtual-product-grid-mobile-column--left">
-            <a className="people-card" href="./company/" onClick={onPeopleClick} style={{ height: PEOPLE_CARD_HEIGHT }}>
+            <a className="people-card" href={SHOP_PEOPLE_LINK} onClick={onPeopleClick} style={{ height: PEOPLE_CARD_HEIGHT }}>
               <span className="people-card-copy">
                 <strong className="people-card-title">Піпл</strong>
                 <span className="people-card-description">Структура компанії</span>
