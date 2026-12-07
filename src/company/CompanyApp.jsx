@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './Icons';
 import {
   UNIT_COLORS,
@@ -44,7 +44,7 @@ import { plannedStructure } from './planned';
 
 const VIEW_KEY = 'company-structure:view';
 const HISTORY_LIMIT = 40;
-const ADDITIONAL_LEADERSHIP = new Set(['Халипа Олена', 'Каган Марина']);
+const TOP_LEADERSHIP_ORDER = ['Каган Олександр', 'Каган Марина', 'Халипа Олена'];
 
 // Dev server only: /company/?top shows the planned structure (see
 // planned.js) on top of the live data, without saving anything.
@@ -447,7 +447,7 @@ function roleLine(node) {
 }
 
 function isLeadership(node) {
-  return node.type === 'person' && (node.head || ADDITIONAL_LEADERSHIP.has(node.name));
+  return node.type === 'person' && (node.head || TOP_LEADERSHIP_ORDER.includes(node.name));
 }
 
 function LeadershipBadge({ node }) {
@@ -469,6 +469,54 @@ function unitHeads(node, kids, index) {
   return kids.filter((kid) => kid.head && kid.type === 'person' && !(index.children.get(kid.id) || []).length);
 }
 
+function OrgColumns({ kids, ctx }) {
+  // Consecutive leaves share one column to keep the chart narrow.
+  const groups = [];
+  for (const kid of kids) {
+    const leaf = !(ctx.index.children.get(kid.id) || []).length;
+    const last = groups[groups.length - 1];
+    if (leaf && last?.leaves) last.items.push(kid);
+    else groups.push({ leaves: leaf, items: [kid] });
+  }
+
+  return groups.map((group) => (
+    <div className="co-col" key={group.items[0].id}>
+      {group.leaves ? (
+        <div className="co-leaf-group">
+          {group.items.map((item) => (
+            <OrgCard key={item.id} node={item} ctx={ctx} />
+          ))}
+        </div>
+      ) : <OrgBranch node={group.items[0]} ctx={ctx} />}
+    </div>
+  ));
+}
+
+function LeadershipBranches({ kids, directors, ctx }) {
+  const others = kids.filter((kid) => !directors.includes(kid));
+  const middle = Math.ceil(others.length / 2);
+  const before = others.slice(0, middle);
+  const after = others.slice(middle);
+
+  return (
+    <div className="co-row co-leadership-row">
+      <div className="co-leadership-flank co-leadership-flank--left co-row-start">
+        <OrgColumns kids={before} ctx={ctx} />
+      </div>
+      <div className={`co-leadership-pair ${before.length ? '' : 'co-row-start'} ${after.length ? '' : 'co-row-end'}`}>
+        {directors.map((director) => (
+          <div className="co-col" key={director.id}>
+            <OrgBranch node={director} ctx={ctx} />
+          </div>
+        ))}
+      </div>
+      <div className="co-leadership-flank co-row-end">
+        <OrgColumns kids={after} ctx={ctx} />
+      </div>
+    </div>
+  );
+}
+
 function OrgBranch({ node, ctx }) {
   const allKids = ctx.index.children.get(node.id) || [];
   const heads = unitHeads(node, allKids, ctx.index);
@@ -488,6 +536,18 @@ function OrgBranch({ node, ctx }) {
     return <div className="co-branch">{card}</div>;
   }
 
+  if (!node.parentId && ctx.topLeadership.length === TOP_LEADERSHIP_ORDER.length) {
+    const [chief, ...directors] = ctx.topLeadership;
+    if (heads.includes(chief) && directors.every((director) => kids.includes(director))) {
+      return (
+        <div className="co-branch">
+          {card}
+          <LeadershipBranches kids={kids} directors={directors} ctx={ctx} />
+        </div>
+      );
+    }
+  }
+
   // Only leaves below: stack them vertically to keep the chart narrow.
   if (kids.every(isLeaf) && node.parentId) {
     return (
@@ -504,31 +564,11 @@ function OrgBranch({ node, ctx }) {
     );
   }
 
-  // Mixed children: consecutive leaves share one column.
-  const groups = [];
-  for (const kid of kids) {
-    const last = groups[groups.length - 1];
-    if (isLeaf(kid) && last?.leaves) last.items.push(kid);
-    else groups.push(isLeaf(kid) ? { leaves: true, items: [kid] } : { leaves: false, items: [kid] });
-  }
-
   return (
     <div className="co-branch">
       {card}
       <div className="co-row">
-        {groups.map((group) => (
-          <div className="co-col" key={group.items[0].id}>
-            {group.leaves ? (
-              <div className="co-leaf-group">
-                {group.items.map((item) => (
-                  <OrgCard key={item.id} node={item} ctx={ctx} />
-                ))}
-              </div>
-            ) : (
-              <OrgBranch node={group.items[0]} ctx={ctx} />
-            )}
-          </div>
-        ))}
+        <OrgColumns kids={kids} ctx={ctx} />
       </div>
     </div>
   );
@@ -538,6 +578,7 @@ function OrgBranch({ node, ctx }) {
 const ZOOM_BASE_SCALE = 0.85;
 const ZOOM_MIN = 0.3;
 const ZOOM_MAX = 1.6;
+const clampZoom = (value) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
 
 function TreeView({ ctx, focusId }) {
   const viewportRef = useRef(null);
@@ -545,8 +586,10 @@ function TreeView({ ctx, focusId }) {
   const [zoom, setZoom] = useState(1);
   const drag = useRef(null);
   const pinch = useRef(null);
-
-  const clampZoom = (value) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
+  const centeredLayout = useRef(null);
+  const root = ctx.index.root;
+  const leadershipReady = ctx.topLeadership.length === TOP_LEADERSHIP_ORDER.length;
+  const layoutKey = `${root?.id ?? ''}:${leadershipReady}`;
 
   const zoomAround = useCallback((nextZoom, clientX, clientY) => {
     const viewport = viewportRef.current;
@@ -582,14 +625,26 @@ function TreeView({ ctx, focusId }) {
     });
   }, []);
 
-  // Start centred on the root card.
-  useEffect(() => {
+  // Start centred on the root card and keep both directors in view on narrow screens.
+  useLayoutEffect(() => {
+    if (centeredLayout.current === layoutKey) return;
     const viewport = viewportRef.current;
     if (!viewport) return;
-    requestAnimationFrame(() => {
-      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
-    });
-  }, []);
+    const [left, right] = viewport.querySelectorAll('.co-leadership-pair > .co-col > .co-branch > .co-card');
+    if (left && right) {
+      const width = right.getBoundingClientRect().right - left.getBoundingClientRect().left;
+      const available = viewport.clientWidth - 24;
+      if (width > available && available > 0) {
+        const next = clampZoom(zoom * available / width);
+        if (next < zoom) {
+          setZoom(next);
+          return;
+        }
+      }
+    }
+    viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+    centeredLayout.current = layoutKey;
+  }, [layoutKey, zoom]);
 
   // Scroll a searched/selected node into view.
   useEffect(() => {
@@ -674,8 +729,6 @@ function TreeView({ ctx, focusId }) {
     viewportRef.current?.classList.remove('is-dragging');
   };
 
-  const root = ctx.index.root;
-
   return (
     <div className="co-tree-wrap">
       <div
@@ -705,7 +758,10 @@ function TreeView({ ctx, focusId }) {
 // ─── List view (mobile friendly) ────────────────────────────
 
 function ListNode({ node, ctx, depth }) {
-  const kids = ctx.index.children.get(node.id) || [];
+  const children = ctx.index.children.get(node.id) || [];
+  const kids = depth === 0
+    ? [...ctx.topLeadership, ...children.filter((child) => !ctx.topLeadership.includes(child))]
+    : children;
   const collapsed = ctx.collapsed.has(node.id);
   const color = resolveColor(ctx.doc, node.id);
   const total = node.type === 'unit' ? countPeople(ctx.doc, node.id) : kids.length;
@@ -1522,8 +1578,13 @@ export default function CompanyApp() {
   const saveTimer = useRef(null);
   const toastTimer = useRef(null);
   const dirty = useRef(false);
+  const initiallyFoldedLeaders = useRef(new Set());
 
   const index = useMemo(() => buildIndex(doc), [doc]);
+  const topLeadership = useMemo(() => {
+    const topLevel = index.children.get(index.root?.id) || [];
+    return TOP_LEADERSHIP_ORDER.map((name) => topLevel.find((node) => node.type === 'person' && node.name === name)).filter(Boolean);
+  }, [index]);
   const holidays = useMemo(() => celebrationsToday(doc, today), [doc, today]);
   const stats = useMemo(() => ({
     people: totalPeople(doc),
@@ -1535,6 +1596,15 @@ export default function CompanyApp() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(''), 2200);
   }, []);
+
+  useEffect(() => {
+    const folded = initiallyFoldedLeaders.current;
+    const newLeaders = topLeadership.filter((node) => !folded.has(node.id) && index.children.get(node.id)?.length);
+    if (!newLeaders.length) return;
+    const ids = newLeaders.map((node) => node.id);
+    ids.forEach((id) => folded.add(id));
+    setCollapsed((current) => new Set([...current, ...ids]));
+  }, [index, topLeadership]);
 
   useEffect(() => {
     if (canEdit) return;
@@ -1716,6 +1786,7 @@ export default function CompanyApp() {
   const ctx = {
     doc,
     index,
+    topLeadership,
     editMode,
     highlightId: focusId,
     today,
