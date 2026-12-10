@@ -969,19 +969,16 @@ export default function App() {
 
   if (!authorized) {
     return (
-      <>
-        <ShopSnowfall />
-        <GatePage
-          onAuthorized={handleAuthorized}
-          tgUserId={user?.id}
-        />
-      </>
+      <GatePage
+        onAuthorized={handleAuthorized}
+        tgUserId={user?.id}
+      />
     );
   }
 
   return (
     <div className={`app-shell${page === 'catalog' ? ' app-shell--catalog' : ''}`}>
-      {page !== 'admin' && <ShopSnowfall />}
+      {page === 'catalog' && <ShopSnowfall />}
       {page === 'catalog' && (
         <CatalogPage
           products={products}

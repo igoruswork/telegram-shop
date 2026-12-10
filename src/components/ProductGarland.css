@@ -26,7 +26,6 @@
   --wire-height: 22px;
   --wire-color: #8a6537;
   --bulb-shape: 47% 47% 55% 55% / 36% 36% 62% 62%;
-  --blink-duration: 4s;
 }
 
 .product-garland--ice {
@@ -36,7 +35,6 @@
   --wire-color: #54788d;
   --bulb-ratio: 1.05;
   --bulb-shape: 50%;
-  --blink-duration: 2.7s;
 }
 
 .product-garland--red-gold {
@@ -53,14 +51,6 @@
   width: var(--bulb-size);
   height: calc(var(--bulb-size) * var(--bulb-ratio, 1.38));
   border-radius: var(--bulb-shape, 42% 42% 53% 53% / 29% 29% 69% 69%);
-  transform: translateX(-50%) rotate(var(--bulb-angle));
-  transform-origin: center top;
-}
-
-.product-garland-bulb::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
   background:
     radial-gradient(ellipse at 31% 25%, #fffdf0 7%, #fff8d995 19%, transparent 40%),
     linear-gradient(155deg,
@@ -71,7 +61,8 @@
     inset 0 -1px 2px #402c512b,
     0 1px 2px #22474630,
     0 0 8px color-mix(in srgb, var(--bulb-color) 60%, transparent);
-  content: '';
+  transform: translateX(-50%) rotate(var(--bulb-angle));
+  transform-origin: center top;
 }
 
 .product-garland-bulb::before {
@@ -82,20 +73,4 @@
   border-radius: 2px 2px 1px 1px;
   background: linear-gradient(90deg, #26413f 14%, #7c9c8f 48%, #2f4d45 88%);
   content: '';
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .product-card:nth-child(even) .product-garland {
-    --garland-offset: -1.35s;
-  }
-
-  .product-garland-bulb::after {
-    animation: product-garland-blink var(--blink-duration, 3.4s) ease-in-out infinite;
-    animation-delay: calc(var(--garland-offset, 0s) + var(--bulb-delay));
-  }
-}
-
-@keyframes product-garland-blink {
-  0%, 68%, 100% { opacity: 1; }
-  78%, 89% { opacity: 0.24; }
 }
