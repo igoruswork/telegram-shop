@@ -2208,6 +2208,10 @@ mark {
   position: relative;
 }
 
+.co-details-hero.has-jubilee {
+  padding-top: 32px;
+}
+
 @keyframes co-jubilee-glow {
   0%, 100% { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2), var(--co-shadow); }
   50% { box-shadow: 0 0 0 5px rgba(99, 102, 241, 0.36), var(--co-shadow); }
@@ -2235,6 +2239,10 @@ mark {
   background-size: 260% 100%;
   box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);
   animation: co-jubilee-shine 4s linear infinite;
+}
+
+.co-details-hero .co-jubilee-ribbon {
+  top: 4px;
 }
 
 /* With a birthday on the same day the ribbon moves aside from the poppers. */
