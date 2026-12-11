@@ -1,7 +1,7 @@
 import { isHexColor, hexToRgb, darkenHex } from './lib/display';
 import { sortProducts, applyProductChanges, createProductEventBuffer, createCatalogCacheWriter } from './lib/catalogUpdates';
 import { useShopNavigation } from './lib/useShopNavigation';
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { useTelegram } from './lib/useTelegram';
 import {
   fetchAppSettings,
@@ -18,6 +18,7 @@ import { GatePage } from './pages/GatePage';
 import { CatalogPage } from './pages/CatalogPage';
 import { isPhoneComplete, normalizePhoneInput } from './lib/phone';
 import { loadStoredUser, USER_STORAGE_KEY } from './lib/shopSession';
+import { remainingCart, saveCart } from './lib/checkout';
 import { adminHasAccess, useAdminSession } from './lib/adminAccess';
 import { canOpenShopAdminSection, isShopAdminForAccount } from './lib/adminPermissions';
 import { AdminPasswordForm } from './components/AdminPasswordForm';
@@ -273,6 +274,7 @@ export default function App() {
 
   // ─── Кошик (зберігається на пристрої до оформлення або очищення) ──
   const [cart, setCart] = useState([]);
+  const latestCart = useRef(null);
   const [cartStorageReadyKey, setCartStorageReadyKey] = useState('');
   const activeCartStorageKey = useMemo(
     () => (authorized ? cartStorageKey(gateData.phone) : ''),
@@ -365,17 +367,13 @@ export default function App() {
     setCartStorageReadyKey(activeCartStorageKey);
   }, [activeCartStorageKey]);
 
-  useEffect(() => {
-    if (!activeCartStorageKey || cartStorageReadyKey !== activeCartStorageKey) return;
+  useLayoutEffect(() => {
+    latestCart.current = { key: activeCartStorageKey, items: cart };
+  }, [activeCartStorageKey, cart]);
 
-    try {
-      if (cart.length) {
-        localStorage.setItem(activeCartStorageKey, JSON.stringify(cart));
-      } else {
-        localStorage.removeItem(activeCartStorageKey);
-      }
-    } catch {
-      // The basket still works during this visit when browser storage is unavailable.
+  useEffect(() => {
+    if (activeCartStorageKey && cartStorageReadyKey === activeCartStorageKey) {
+      saveCart(activeCartStorageKey, cart);
     }
   }, [activeCartStorageKey, cart, cartStorageReadyKey]);
 
@@ -879,19 +877,28 @@ export default function App() {
     [haptic, products]
   );
 
-  const handleOrderSuccess = useCallback((order) => {
+  const handleOrderSuccess = useCallback((order, ordered) => {
+    // Persist before showing the confirmation, even if Back closed the drawer.
+    const sameAccount = latestCart.current.key === activeCartStorageKey;
+    const current = sameAccount ? latestCart.current.items : loadStoredCart(activeCartStorageKey);
+    const remaining = remainingCart(current, ordered);
+    saveCart(activeCartStorageKey, remaining, { confirmed: true });
+    if (!sameAccount) return;
+    setCart(remaining);
+
     const currentLastName = String(order?.last_name || '').trim();
     const orderPhone = normalizePhoneInput(order?.phone);
 
     if (currentLastName && orderPhone && orderPhone === normalizePhoneInput(gateData.phone)) {
       const currentUser = { phone: gateData.phone, lastName: currentLastName };
       setGateData(currentUser);
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+      try {
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+      } catch { /* A confirmed order is still successful if storage is full. */ }
     }
 
     hapticNotification('success');
-    setCart([]);
-  }, [gateData.phone, hapticNotification]);
+  }, [activeCartStorageKey, gateData.phone, hapticNotification]);
 
   const clearCart = useCallback(() => {
     haptic('medium');
@@ -976,9 +983,10 @@ export default function App() {
     );
   }
 
+  const lite = navigator.connection?.saveData || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2;
   return (
-    <div className={`app-shell${page === 'catalog' ? ' app-shell--catalog' : ''}`}>
-      {page === 'catalog' && <ShopSnowfall />}
+    <div className={`app-shell${page === 'catalog' ? ' app-shell--catalog' : ''}${lite ? ' app-shell--lite' : ''}`}>
+      {page === 'catalog' && !lite && <ShopSnowfall />}
       {page === 'catalog' && (
         <CatalogPage
           products={products}
@@ -1067,6 +1075,7 @@ export default function App() {
       {cartOpen && (
         <React.Suspense fallback={null}>
           <CartDrawer
+            storageKey={activeCartStorageKey}
             open={cartOpen}
             onClose={navigation.closeCart}
             cart={cart}

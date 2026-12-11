@@ -16,7 +16,7 @@ export const CatalogProductCard = React.memo(function CatalogProductCard({
   defaultBrandColor,
   imagePriority = 'auto',
   garlandPosition = 0,
-  cardStyle,
+  offsetY,
 }) {
   const soon = isComingSoon(product);
   const price = getProductDiscountedPrice(product, brandDiscounts);
@@ -41,7 +41,7 @@ export const CatalogProductCard = React.memo(function CatalogProductCard({
   return (
     <article
       className={`product-card ${!soon && qty > 0 ? 'product-card--in-cart' : ''} ${soon ? 'product-card--soon' : ''}`}
-      style={{ ...brandStyle, ...cardStyle }}
+      style={offsetY == null ? brandStyle : { ...brandStyle, transform: `translateY(${offsetY}px)` }}
     >
       {!soon && qty > 0 && <div className="product-card-cart-mark" aria-label={`У кошику ${qty}`}>{qty}</div>}
 
@@ -65,7 +65,7 @@ export const CatalogProductCard = React.memo(function CatalogProductCard({
             placeholderClassName="product-card-img-placeholder"
             src={product.thumbnail_url}
             alt={product.name}
-            sizes="(min-width: 900px) 20vw, 50vw"
+            sizes="(min-width: 1280px) 234px, (min-width: 900px) calc(20vw - 22px), calc(50vw - 22px)"
             fetchPriority={imagePriority}
           />
         </div>

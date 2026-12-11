@@ -70,6 +70,26 @@ const accessTabs = [
   { id: 'blocked', label: 'Заблоковані' },
 ];
 const CATALOG_USERS_PAGE_SIZE = 50;
+const PRODUCT_PAGE_SIZE = 60;
+
+function ProductPager({ page, pages, total, onChange }) {
+  const first = (page - 1) * PRODUCT_PAGE_SIZE + 1;
+  const last = Math.min(total, page * PRODUCT_PAGE_SIZE);
+  return (
+    <nav className="admin-product-pager" aria-label="Сторінки товарів">
+      <span aria-live="polite">{first}–{last} з {total}</span>
+      <button type="button" aria-label="Попередня сторінка товарів" disabled={page === 1}
+        onClick={() => onChange(page - 1)}>←</button>
+      <select aria-label="Сторінка товарів" value={page} onChange={(event) => onChange(Number(event.target.value))}>
+        {Array.from({ length: pages }, (_, i) => (
+          <option key={i} value={i + 1}>{i + 1} / {pages}</option>
+        ))}
+      </select>
+      <button type="button" aria-label="Наступна сторінка товарів" disabled={page === pages}
+        onClick={() => onChange(page + 1)}>→</button>
+    </nav>
+  );
+}
 
 function normalizeAdminSectionOrder(value) {
   const requestedIds = Array.isArray(value) ? value : [];
@@ -162,6 +182,9 @@ export function AdminPage({
 
   const [products, setProducts] = useState([]);
   const [pricingBusy, setPricingBusy] = useState(false);
+  const [pricingVisited, setPricingVisited] = useState(false);
+  const [productPage, setProductPage] = useState(1);
+  const productListRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -324,6 +347,7 @@ export function AdminPage({
   }, [activeSection, loadAccessLogs, loadCatalogUsers, loadOrders]);
 
   useEffect(() => {
+    if (activeSection === 'pricing') setPricingVisited(true);
     const sectionNeedsProducts = ['details', 'visibility', 'create', 'colors', 'brands', 'pricing'].includes(activeSection);
     if (sectionNeedsProducts && !hasLoadedProductsRef.current) {
       hasLoadedProductsRef.current = true;
@@ -382,8 +406,15 @@ export function AdminPage({
   }, [products, activeCategory]);
 
   const handleCategoryClick = (cat) => {
+    setProductPage(1);
     setActiveCategory(cat);
     setActiveSubCategory('Всі');
+  };
+
+  const handleProductSearch = (value) => {
+    setSearch(value);
+    setProductPage(1);
+    if (window.scrollY > 0) window.scrollTo(0, 0);
   };
 
   const filtered = useMemo(() => {
@@ -822,6 +853,16 @@ export function AdminPage({
   };
 
   const isProductSection = activeSection === 'details' || activeSection === 'visibility';
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PRODUCT_PAGE_SIZE));
+  const currentPage = Math.min(productPage, pageCount);
+  const start = (currentPage - 1) * PRODUCT_PAGE_SIZE;
+  const changeProductPage = (page) => {
+    setProductPage(page);
+    productListRef.current?.scrollIntoView({ block: 'start' });
+  };
+  const productPager = !loading && !error && pageCount > 1 && (
+    <ProductPager page={currentPage} pages={pageCount} total={filtered.length} onChange={changeProductPage} />
+  );
 
   return (
     <div className="admin-page">
@@ -855,10 +896,10 @@ export function AdminPage({
             inputMode="search"
             placeholder="Пошук товарів…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleProductSearch(e.target.value)}
           />
           {search && (
-            <button type="button" className="search-clear" onClick={() => setSearch('')}>
+            <button type="button" className="search-clear" onClick={() => handleProductSearch('')}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
               </svg>
@@ -877,7 +918,7 @@ export function AdminPage({
             disabled={pricingBusy}
             aria-selected={activeSection === section.id}
             className={`admin-section-tab ${activeSection === section.id ? 'active' : ''}`}
-            onClick={() => setActiveSection(section.id)}
+            onClick={() => { setProductPage(1); setActiveSection(section.id); }}
           >
             {section.label}
           </button>
@@ -885,9 +926,12 @@ export function AdminPage({
       </div>
 
       <datalist id="product-badge-options"><option value="Coming soon" /><option value="Hit" /><option value="New" /><option value="Sale" /></datalist>
-      <div hidden={activeSection !== 'pricing'}>
-        <AdminPricing products={products} setProducts={setProducts} loading={loading} loadError={error} onBusyChange={setPricingBusy} />
-      </div>
+      {/* Mount on first use, then keep pricing drafts when switching tabs. */}
+      {(activeSection === 'pricing' || pricingVisited) && (
+        <div hidden={activeSection !== 'pricing'}>
+          <AdminPricing products={products} setProducts={setProducts} loading={loading} loadError={error} onBusyChange={setPricingBusy} />
+        </div>
+      )}
 
       {activeSection === 'brands' && (
         <section className="admin-settings-card admin-section-card admin-brand-discounts">
@@ -1486,7 +1530,7 @@ export function AdminPage({
               key={sub}
               type="button"
               className={`category-chip ${activeSubCategory === sub ? 'active' : ''}`}
-              onClick={() => setActiveSubCategory(sub)}
+              onClick={() => { setProductPage(1); setActiveSubCategory(sub); }}
               style={activeSubCategory === sub ? {} : { background: 'rgba(255,255,255,0.5)', borderColor: 'rgba(14,165,233,0.1)' }}
             >
               {sub}
@@ -1495,13 +1539,14 @@ export function AdminPage({
         </div>
       )}
 
-      <div className={`admin-content ${activeSection === 'visibility' ? 'admin-content--visibility' : ''}`}>
+      <div ref={productListRef} className={`admin-content ${activeSection === 'visibility' ? 'admin-content--visibility' : ''}`}>
+        {productPager}
         {loading && <div className="no-results" style={{ paddingTop: 48 }}>Завантаження…</div>}
         {error && <div className="no-results" style={{ paddingTop: 48, color: '#ef4444' }}>{error}</div>}
         {!loading && !error && filtered.length === 0 && (
           <div className="no-results" style={{ paddingTop: 48 }}>Нічого не знайдено</div>
         )}
-        {!loading && !error && filtered.map((p) => {
+        {!loading && !error && filtered.slice(start, start + PRODUCT_PAGE_SIZE).map((p) => {
           const edit = getEdit(p);
           const dirty = isDirty(p);
           const isSaving = saving[p.id];
@@ -1520,6 +1565,7 @@ export function AdminPage({
                   placeholderClassName="admin-card-img admin-card-img--placeholder"
                   src={p.thumbnail_url}
                   alt={p.name}
+                  sizes={activeSection === 'visibility' ? '(min-width: 1280px) 210px, (min-width: 900px) calc(20vw - 46px), calc(50vw - 38px)' : '52px'}
                 />
                 <div className="admin-card-info">
                   <div className="admin-card-name">{p.name}</div>
@@ -1604,6 +1650,7 @@ export function AdminPage({
             </div>
           );
         })}
+        {productPager}
       </div>
       </>
       )}

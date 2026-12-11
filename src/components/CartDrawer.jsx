@@ -1,11 +1,13 @@
 import { formatPrice } from '../lib/display';
 import './CartDrawer.css';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { submitCheckout } from '../lib/checkout';
 import { createOrder } from '../lib/supabase';
 import { useSingleTap } from '../lib/useSingleTap';
 import { SafeImage } from './SafeImage';
 
 export function CartDrawer({
+  storageKey,
   open,
   onClose,
   cart,
@@ -23,16 +25,23 @@ export function CartDrawer({
   const [error, setError] = useState('');
   const bindSingleTap = useSingleTap();
 
+  useEffect(() => {
+    if (!success || !open) return;
+    const timer = window.setTimeout(onClose, 2500);
+    return () => window.clearTimeout(timer);
+  }, [success, open, onClose]);
+
   if (!open) return null;
 
   const handleSubmit = async () => {
-    if (submitting || cart.length === 0) return;
+    if (submitting || success || cart.length === 0) return;
 
     setSubmitting(true);
     setError('');
 
     try {
-      const order = await createOrder({
+      const order = await submitCheckout(storageKey, cart, (checkoutId) => createOrder({
+        checkoutId,
         tgUserId,
         tgUsername,
         phone,
@@ -45,14 +54,10 @@ export function CartDrawer({
           sku: i.sku || '',
         })),
         total,
-      });
+      }));
 
+      onOrderSuccess(order, cart);
       setSuccess(true);
-      setTimeout(() => {
-        setSuccess(false);
-        onOrderSuccess(order);
-        onClose();
-      }, 2500);
     } catch (err) {
       setError(err.message || 'Помилка відправки. Спробуйте ще раз.');
     } finally {
@@ -60,20 +65,22 @@ export function CartDrawer({
     }
   };
 
-  return (
-    <>
-      {success && (
-        <div className="success-overlay">
-          <div className="success-overlay-content">
-            <div className="success-overlay-icon">✅</div>
-            <div className="success-overlay-title">Замовлення надіслано!</div>
-            <div className="success-overlay-text">
-              Менеджер зв'яжеться з вами для уточнення деталей та оплати
-            </div>
+  if (success) {
+    return (
+      <div className="success-overlay" role="status">
+        <div className="success-overlay-content">
+          <div className="success-overlay-icon">✅</div>
+          <div className="success-overlay-title">Замовлення надіслано!</div>
+          <div className="success-overlay-text">
+            Менеджер зв'яжеться з вами для уточнення деталей та оплати
           </div>
         </div>
-      )}
+      </div>
+    );
+  }
 
+  return (
+    <>
       <div
         className="cart-overlay"
         {...bindSingleTap(onClose, { preventDefault: true })}
@@ -107,6 +114,7 @@ export function CartDrawer({
                   className="cart-item-img"
                   src={item.thumbnail_url}
                   alt={item.name}
+                  sizes="52px"
                   loading="lazy"
                 />
 
@@ -119,6 +127,7 @@ export function CartDrawer({
                   <button
                     type="button"
                     className="cart-qty-btn"
+                    disabled={submitting}
                     {...bindSingleTap(() => onUpdateQty(item.id, -1), {
                       preventDefault: true,
                     })}
@@ -127,6 +136,7 @@ export function CartDrawer({
                   <button
                     type="button"
                     className="cart-qty-btn"
+                    disabled={submitting}
                     {...bindSingleTap(() => onUpdateQty(item.id, 1), {
                       preventDefault: true,
                     })}

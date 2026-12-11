@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="128">
+  <!-- Four strips with responsive wires and fixed-size bulbs. -->
+  <defs>
+    <radialGradient id="glass" cx=".3" cy=".22" r=".8">
+      <stop stop-color="white" stop-opacity=".98"/>
+      <stop offset=".32" stop-color="white" stop-opacity=".16"/>
+      <stop offset=".62" stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="#28294a" stop-opacity=".36"/>
+    </radialGradient>
+    <g id="bulb">
+      <rect x="-2" y="-2" width="4" height="4" rx="1" fill="#446960"/>
+      <ellipse cy="5" rx="4" ry="5.5" stroke="currentColor" stroke-opacity=".1" stroke-width="4" color="#f7c969"/>
+      <ellipse cy="5" rx="4" ry="5.5" fill="url(#glass)"/>
+    </g>
+  </defs>
+  <!-- multicolor -->
+  <g transform="translate(0 0)">
+    <svg width="100%" height="32" viewBox="0 0 160 32" preserveAspectRatio="none">
+      <path d="M0 1Q40 27 80 5Q120 27 160 1" stroke="#45675f" stroke-width="1.5" fill="none"/>
+    </svg>
+    <svg x="7%" y="7" overflow="visible"><use href="#bulb" fill="#db375c" transform="rotate(-26) scale(0.875 0.88)"/></svg>
+    <svg x="18%" y="12" overflow="visible"><use href="#bulb" fill="#ef9f26" transform="rotate(-14) scale(1 1)"/></svg>
+    <svg x="30%" y="13" overflow="visible"><use href="#bulb" fill="#159a78" transform="rotate(4) scale(1 1)"/></svg>
+    <svg x="41%" y="10" overflow="visible"><use href="#bulb" fill="#497de2" transform="rotate(19) scale(0.875 0.88)"/></svg>
+    <svg x="50%" y="6" overflow="visible"><use href="#bulb" fill="#f6a62c" transform="rotate(0) scale(1.125 1.13)"/></svg>
+    <svg x="59%" y="10" overflow="visible"><use href="#bulb" fill="#9461cf" transform="rotate(-19) scale(0.875 0.88)"/></svg>
+    <svg x="70%" y="13" overflow="visible"><use href="#bulb" fill="#dc466b" transform="rotate(-4) scale(1 1)"/></svg>
+    <svg x="82%" y="12" overflow="visible"><use href="#bulb" fill="#13a88e" transform="rotate(14) scale(1 1)"/></svg>
+    <svg x="93%" y="7" overflow="visible"><use href="#bulb" fill="#e99c31" transform="rotate(26) scale(0.875 0.88)"/></svg>
+  </g>
+  <!-- gold -->
+  <g transform="translate(0 32)">
+    <svg width="100%" height="32" viewBox="0 0 160 32" preserveAspectRatio="none">
+      <path d="M0 1Q80 32 160 1" stroke="#8a6537" stroke-width="1.5" fill="none"/>
+    </svg>
+    <svg x="9%" y="8" overflow="visible"><use href="#bulb" fill="#d98623" transform="rotate(-24) scale(0.875 0.92)"/></svg>
+    <svg x="23%" y="12" overflow="visible"><use href="#bulb" fill="#efaa39" transform="rotate(-15) scale(1 1.06)"/></svg>
+    <svg x="37%" y="15" overflow="visible"><use href="#bulb" fill="#e78b32" transform="rotate(-8) scale(0.875 0.92)"/></svg>
+    <svg x="50%" y="16" overflow="visible"><use href="#bulb" fill="#eeb448" transform="rotate(0) scale(1.125 1.19)"/></svg>
+    <svg x="63%" y="15" overflow="visible"><use href="#bulb" fill="#e78b32" transform="rotate(8) scale(0.875 0.92)"/></svg>
+    <svg x="77%" y="12" overflow="visible"><use href="#bulb" fill="#efaa39" transform="rotate(15) scale(1 1.06)"/></svg>
+    <svg x="91%" y="8" overflow="visible"><use href="#bulb" fill="#d98623" transform="rotate(24) scale(0.875 0.92)"/></svg>
+  </g>
+  <!-- ice -->
+  <g transform="translate(0 64)">
+    <svg width="100%" height="32" viewBox="0 0 160 32" preserveAspectRatio="none">
+      <path d="M0 4Q80 25 160 0" stroke="#54788d" stroke-width="1.5" fill="none"/>
+    </svg>
+    <svg x="8%" y="9" overflow="visible"><use href="#bulb" fill="#4e8ce2" transform="rotate(-14) scale(0.875 0.67)"/></svg>
+    <svg x="20%" y="12" overflow="visible"><use href="#bulb" fill="#43aec9" transform="rotate(-9) scale(1 0.76)"/></svg>
+    <svg x="32%" y="13" overflow="visible"><use href="#bulb" fill="#a494f0" transform="rotate(0) scale(0.875 0.67)"/></svg>
+    <svg x="44%" y="13" overflow="visible"><use href="#bulb" fill="#6bb8e7" transform="rotate(0) scale(1.125 0.86)"/></svg>
+    <svg x="56%" y="12" overflow="visible"><use href="#bulb" fill="#3c80da" transform="rotate(0) scale(0.875 0.67)"/></svg>
+    <svg x="68%" y="10" overflow="visible"><use href="#bulb" fill="#5dc1d6" transform="rotate(4) scale(1.125 0.86)"/></svg>
+    <svg x="80%" y="8" overflow="visible"><use href="#bulb" fill="#8b7ee6" transform="rotate(9) scale(1 0.76)"/></svg>
+    <svg x="92%" y="5" overflow="visible"><use href="#bulb" fill="#4e8ce2" transform="rotate(13) scale(0.875 0.67)"/></svg>
+  </g>
+  <!-- red-gold -->
+  <g transform="translate(0 96)">
+    <svg width="100%" height="32" viewBox="0 0 160 32" preserveAspectRatio="none">
+      <path d="M0 2Q27 22 53 5Q80 18 107 5Q133 22 160 2" stroke="#744e4e" stroke-width="1.5" fill="none"/>
+    </svg>
+    <svg x="7%" y="7" overflow="visible"><use href="#bulb" fill="#ca315b" transform="rotate(-24) scale(0.875 1.01)"/></svg>
+    <svg x="17%" y="11" overflow="visible"><use href="#bulb" fill="#df8a24" transform="rotate(0) scale(1 1.15)"/></svg>
+    <svg x="27%" y="8" overflow="visible"><use href="#bulb" fill="#d53c60" transform="rotate(18) scale(0.875 1.01)"/></svg>
+    <svg x="39%" y="8" overflow="visible"><use href="#bulb" fill="#d53c60" transform="rotate(-16) scale(0.875 1.01)"/></svg>
+    <svg x="50%" y="11" overflow="visible"><use href="#bulb" fill="#eea739" transform="rotate(0) scale(1.125 1.29)"/></svg>
+    <svg x="61%" y="8" overflow="visible"><use href="#bulb" fill="#d53c60" transform="rotate(16) scale(0.875 1.01)"/></svg>
+    <svg x="73%" y="8" overflow="visible"><use href="#bulb" fill="#d53c60" transform="rotate(-18) scale(0.875 1.01)"/></svg>
+    <svg x="83%" y="11" overflow="visible"><use href="#bulb" fill="#df8a24" transform="rotate(0) scale(1 1.15)"/></svg>
+    <svg x="93%" y="7" overflow="visible"><use href="#bulb" fill="#ca315b" transform="rotate(24) scale(0.875 1.01)"/></svg>
+  </g>
+</svg>

@@ -148,6 +148,11 @@ export function CatalogPage({
 
   useEffect(() => {
     let frame = 0;
+    let scrollTimer = 0;
+    const resumeMotion = () => {
+      document.documentElement.classList.remove('catalog-scrolling');
+      scrollTimer = 0;
+    };
 
     const updateHeaderState = () => {
       frame = 0;
@@ -155,7 +160,12 @@ export function CatalogPage({
       setHeaderCompact(scrollY > 96);
     };
 
-    const requestUpdate = () => {
+    const requestUpdate = (event) => {
+      if (event.type === 'scroll') {
+        if (!scrollTimer) document.documentElement.classList.add('catalog-scrolling');
+        window.clearTimeout(scrollTimer);
+        scrollTimer = window.setTimeout(resumeMotion, 150);
+      }
       if (frame) return;
       frame = window.requestAnimationFrame(updateHeaderState);
     };
@@ -165,6 +175,8 @@ export function CatalogPage({
     window.addEventListener('resize', requestUpdate);
 
     return () => {
+      window.clearTimeout(scrollTimer);
+      resumeMotion();
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);

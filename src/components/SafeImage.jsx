@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 function getStorageObjectFallback(src) {
   try {
@@ -20,7 +20,7 @@ function getResponsiveStorageSrcSet(src) {
     const url = new URL(src);
     if (!url.pathname.includes('/storage/v1/render/image/public/')) return undefined;
 
-    return [320, 480, 640, 960]
+    return [160, 320, 480, 640, 960]
       .map((width) => {
         const candidate = new URL(url);
         candidate.searchParams.set('width', String(width));
@@ -32,7 +32,11 @@ function getResponsiveStorageSrcSet(src) {
   }
 }
 
-export function SafeImage({
+export const SafeImage = React.memo(function SafeImage(props) {
+  return <ImageWithFallback key={props.src} {...props} />;
+});
+
+function ImageWithFallback({
   src,
   alt,
   className,
@@ -44,15 +48,10 @@ export function SafeImage({
   sizes,
   ...props
 }) {
-  const [failed, setFailed] = useState(false);
-  const [fallbackSrc, setFallbackSrc] = useState('');
+  const [fallbackSrc, setFallbackSrc] = useState(null);
+  const srcSet = useMemo(() => src ? getResponsiveStorageSrcSet(src) : undefined, [src]);
 
-  useEffect(() => {
-    setFailed(false);
-    setFallbackSrc('');
-  }, [src]);
-
-  if (!src || failed) {
+  if (!src || fallbackSrc === '') {
     return (
       <div
         className={placeholderClassName || className}
@@ -66,27 +65,19 @@ export function SafeImage({
   }
 
   const activeSrc = fallbackSrc || src;
-  const responsiveSrcSet = fallbackSrc ? undefined : getResponsiveStorageSrcSet(src);
+  const responsiveSrcSet = fallbackSrc ? undefined : srcSet;
 
   return (
     <img
       className={className}
-      src={activeSrc}
       alt={alt}
       loading={loading}
       decoding={decoding}
       fetchPriority={fetchPriority}
-      srcSet={responsiveSrcSet}
       sizes={responsiveSrcSet ? (sizes || '100vw') : undefined}
-      onError={() => {
-        const nextFallback = fallbackSrc ? '' : getStorageObjectFallback(src);
-        if (nextFallback && nextFallback !== src) {
-          setFallbackSrc(nextFallback);
-          return;
-        }
-
-        setFailed(true);
-      }}
+      srcSet={responsiveSrcSet}
+      src={activeSrc}
+      onError={() => setFallbackSrc(fallbackSrc ? '' : getStorageObjectFallback(src))}
       {...props}
     />
   );

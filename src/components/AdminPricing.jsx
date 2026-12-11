@@ -7,7 +7,7 @@ import { updateProduct } from '../lib/supabase';
 const money = (value) => value == null ? '—' : Number(value).toLocaleString('uk-UA', { maximumFractionDigits: 2 });
 const PAGE_SIZE = 60;
 
-export function AdminPricing({ products, setProducts, loading, loadError, onBusyChange }) {
+export const AdminPricing = React.memo(function AdminPricing({ products, setProducts, loading, loadError, onBusyChange }) {
   const [drafts, setDrafts] = useState({});
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
@@ -149,7 +149,7 @@ export function AdminPricing({ products, setProducts, loading, loadError, onBusy
           const nextPrice = changed ? parsePrice(drafts[p.id]) : null;
           const delta = changed && nextPrice !== null && p.price !== null ? Math.round((nextPrice - Number(p.price)) * 100) / 100 : null;
           return <tr key={p.id} className={changed ? 'pricing-row-changed' : ''}>
-            <td><div className="pricing-product"><SafeImage className="pricing-thumbnail" src={p.thumbnail_url} alt="" /><div><strong>{p.name}</strong><span>{p.category || 'Без категорії'}{!p.view ? ' · Прихований' : ''}</span>
+            <td><div className="pricing-product"><SafeImage className="pricing-thumbnail" src={p.thumbnail_url} alt="" sizes="44px" /><div><strong>{p.name}</strong><span>{p.category || 'Без категорії'}{!p.view ? ' · Прихований' : ''}</span>
               {isComingSoon(p) && <span className="pricing-soon">Coming soon · ціна прихована в каталозі</span>}</div></div></td>
             <td className="pricing-barcode">{p.sku || '—'}</td><td className="pricing-money">{money(p.price)}{p.price != null ? ' ₴' : ''}</td>
             <td><input className="pricing-price-input" aria-label={`Нова ціна ${p.name}`} aria-invalid={changed && nextPrice === null} inputMode="decimal" disabled={busy}
@@ -169,4 +169,4 @@ export function AdminPricing({ products, setProducts, loading, loadError, onBusy
       </div>
     </section>
   );
-}
+});

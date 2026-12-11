@@ -4,73 +4,9 @@
   inset: 0 6px auto;
   height: var(--product-garland-depth);
   pointer-events: none;
+  background: url('./garlands.svg') center top / 100% 400% no-repeat;
 }
 
-.product-garland-wire {
-  position: absolute;
-  top: var(--wire-top, -7px);
-  inset-inline: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--garland-curves), 1fr);
-  transform: rotate(var(--wire-angle, 0deg));
-}
-
-.product-garland-wire > span {
-  height: var(--wire-height, 21px);
-  border-bottom: 1.5px solid var(--wire-color, #45675f);
-  border-radius: 0 0 50% 50%;
-}
-
-.product-garland--gold {
-  --wire-top: -6px;
-  --wire-height: 22px;
-  --wire-color: #8a6537;
-  --bulb-shape: 47% 47% 55% 55% / 36% 36% 62% 62%;
-}
-
-.product-garland--ice {
-  --wire-top: -5px;
-  --wire-height: 17px;
-  --wire-angle: -2deg;
-  --wire-color: #54788d;
-  --bulb-ratio: 1.05;
-  --bulb-shape: 50%;
-}
-
-.product-garland--red-gold {
-  --wire-top: -6px;
-  --wire-height: 17px;
-  --wire-color: #744e4e;
-  --bulb-ratio: 1.65;
-  --bulb-shape: 42% 42% 70% 70% / 21% 21% 79% 79%;
-}
-
-.product-garland-bulb {
-  position: absolute;
-  z-index: 1;
-  width: var(--bulb-size);
-  height: calc(var(--bulb-size) * var(--bulb-ratio, 1.38));
-  border-radius: var(--bulb-shape, 42% 42% 53% 53% / 29% 29% 69% 69%);
-  background:
-    radial-gradient(ellipse at 31% 25%, #fffdf0 7%, #fff8d995 19%, transparent 40%),
-    linear-gradient(155deg,
-      color-mix(in srgb, var(--bulb-color) 67%, #fff1c2),
-      var(--bulb-color) 60%,
-      color-mix(in srgb, var(--bulb-color) 76%, #28294a));
-  box-shadow:
-    inset 0 -1px 2px #402c512b,
-    0 1px 2px #22474630,
-    0 0 8px color-mix(in srgb, var(--bulb-color) 60%, transparent);
-  transform: translateX(-50%) rotate(var(--bulb-angle));
-  transform-origin: center top;
-}
-
-.product-garland-bulb::before {
-  position: absolute;
-  z-index: 1;
-  inset: -2px 14% auto;
-  height: 3px;
-  border-radius: 2px 2px 1px 1px;
-  background: linear-gradient(90deg, #26413f 14%, #7c9c8f 48%, #2f4d45 88%);
-  content: '';
-}
+.product-garland--gold { background-position-y: 33.3333%; }
+.product-garland--ice { background-position-y: 66.6667%; }
+.product-garland--red-gold { background-position-y: 100%; }

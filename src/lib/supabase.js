@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { isComingSoon } from './productDisplay';
+import { insertOrderOnce } from './checkout';
 import { optimizeProductImageFile } from './productImageOptimizer';
 import { calculateDiscountedPrice, normalizeBrandDiscounts } from './brandDiscounts';
 import { CATALOG_NAME_REQUIREMENT, normalizeCatalogFullName } from './catalogName';
@@ -218,7 +219,7 @@ export async function fetchProductById(id) {
 /**
  * Зберегти замовлення в Supabase
  */
-export async function createOrder({ tgUserId, tgUsername, phone, lastName, items, total }) {
+export async function createOrder({ tgUserId, tgUsername, phone, lastName, items, total, checkoutId }) {
   ensureSupabaseConfigured();
 
   if (!Array.isArray(items) || !items.length) throw new Error('Кошик порожній.');
@@ -291,19 +292,15 @@ export async function createOrder({ tgUserId, tgUsername, phone, lastName, items
     }
   }
 
-  const { data, error } = await supabase
-    .from('orders')
-    .insert({
-      tg_user_id: tgUserId || null,
-      tg_username: tgUsername || '',
-      phone: phone || '',
-      last_name: currentLastName,
-      items: verifiedItems,
-      total,
-      status: 'new',
-    })
-    .select()
-    .single();
+  const { data, error } = await insertOrderOnce(supabase, {
+    tg_user_id: tgUserId || null,
+    tg_username: tgUsername || '',
+    phone: phone || '',
+    last_name: currentLastName,
+    items: verifiedItems,
+    total,
+    status: 'new',
+  }, checkoutId);
 
   if (error) {
     console.error('createOrder error:', error);

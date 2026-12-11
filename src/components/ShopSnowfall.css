@@ -10,6 +10,7 @@
   position: absolute;
   inset: 0 -22px auto;
   height: 200%;
+  background-image: url('./snow.svg');
   background-position: center top;
   background-size: min(100%, 720px) 50%;
   animation: shop-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
@@ -23,6 +24,7 @@
 }
 
 .shop-snow-layer--middle {
+  background-position: 143px 32%;
   --snow-duration: 16s;
   --snow-delay: -11s;
   --snow-drift: -15px;
@@ -30,6 +32,7 @@
 }
 
 .shop-snow-layer--near {
+  background-position: -77px 73%;
   --snow-duration: 11s;
   --snow-delay: -4s;
   --snow-drift: 20px;

@@ -1594,6 +1594,21 @@ body {
   }
 }
 
+.app-shell--lite::after,
+.app-shell--lite .category-chip,
+.app-shell--lite .scroll-top-fab.is-active,
+.app-shell--lite .scroll-top-fab.is-active svg {
+  animation: none;
+}
+
+.catalog-scrolling .app-shell--catalog::after,
+.catalog-scrolling .shop-snow-layer,
+.catalog-scrolling .category-chip,
+.catalog-scrolling .scroll-top-fab.is-active,
+.catalog-scrolling .scroll-top-fab.is-active svg {
+  animation-play-state: paused;
+}
+
 .scroll-top-fab {
   position: fixed;
   top: calc(60px + var(--safe-top));
@@ -1812,12 +1827,12 @@ body {
 .virtual-product-grid-row .product-card {
   height: 100%;
   animation: none;
-  backdrop-filter: none;
 }
 
-.virtual-product-grid-row .product-card-footer,
-.virtual-product-grid-row .catalog-qty-controls,
-.virtual-product-grid-row .catalog-qty-plus {
+.virtual-product-grid .product-card,
+.virtual-product-grid .product-card-footer,
+.virtual-product-grid .catalog-qty-controls,
+.virtual-product-grid .catalog-qty-plus {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

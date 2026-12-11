@@ -32,10 +32,43 @@
 
 .admin-content {
   padding: 8px 12px 120px;
+  scroll-margin-top: calc(120px + var(--safe-top));
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
+
+.admin-product-pager {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #39576f;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-product-pager span {
+  margin-right: auto;
+}
+
+.admin-product-pager button,
+.admin-product-pager select {
+  height: 40px;
+  min-width: 40px;
+  padding: 0 8px;
+  border: 1px solid rgba(var(--brand-rgb), 0.16);
+  border-radius: 12px;
+  background: #ffffffde;
+  color: var(--brand-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-product-pager button { font-size: 18px; }
+.admin-product-pager button:disabled { opacity: 0.42; cursor: default; }
+.admin-product-pager select { -webkit-appearance: menulist; appearance: auto; }
 
 .admin-content--visibility {
   display: grid;
@@ -538,6 +571,8 @@
   flex-direction: column;
   gap: 8px;
 }
+
+.admin-card-fields .admin-input { min-width: 0; }
 
 .admin-label {
   display: flex;
