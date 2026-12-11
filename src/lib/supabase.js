@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { isComingSoon } from './productDisplay';
 import { optimizeProductImageFile } from './productImageOptimizer';
 import { calculateDiscountedPrice, normalizeBrandDiscounts } from './brandDiscounts';
+import { CATALOG_NAME_REQUIREMENT, normalizeCatalogFullName } from './catalogName';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -355,12 +356,15 @@ export async function logAccess({ phone, lastName, tgUserId }) {
 export async function requestCatalogAccess({ phone, lastName, tgUserId }) {
   ensureSupabaseConfigured();
 
+  const fullName = normalizeCatalogFullName(lastName);
+  if (!fullName) throw new Error(CATALOG_NAME_REQUIREMENT);
+
   const { data, error } = await supabase
     .from('catalog_users')
     .upsert(
       {
         phone,
-        last_name: lastName,
+        last_name: fullName,
         tg_user_id: tgUserId || null,
         last_access_at: new Date().toISOString(),
       },
@@ -372,7 +376,7 @@ export async function requestCatalogAccess({ phone, lastName, tgUserId }) {
   if (error) {
     if (isMissingCatalogUsersTable(error)) {
       console.warn('catalog_users is missing; using the temporary access_log compatibility path.');
-      return requestLegacyCatalogAccess({ phone, lastName, tgUserId });
+      return requestLegacyCatalogAccess({ phone, lastName: fullName, tgUserId });
     }
 
     console.error('requestCatalogAccess error:', error);
@@ -381,7 +385,7 @@ export async function requestCatalogAccess({ phone, lastName, tgUserId }) {
 
   const accessLog = await logAccess({
     phone: data.phone,
-    lastName: data.last_name || lastName,
+    lastName: data.last_name || fullName,
     tgUserId,
   });
 

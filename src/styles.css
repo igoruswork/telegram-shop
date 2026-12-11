@@ -197,6 +197,13 @@ body {
   padding: 4px 0;
 }
 
+.gate-name-hint {
+  margin-top: -6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .header {
   position: sticky;
   top: 0;

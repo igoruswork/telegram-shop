@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fetchCatalogUserAccess, logAccess, requestCatalogAccess } from '../lib/supabase';
 import { PHONE_PREFIX, isPhoneComplete, normalizePhoneInput } from '../lib/phone';
+import { CATALOG_NAME_REQUIREMENT, normalizeCatalogFullName } from '../lib/catalogName';
 
 export function GatePage({ onAuthorized, tgUserId }) {
   const [phone, setPhone] = useState(PHONE_PREFIX);
@@ -10,7 +11,8 @@ export function GatePage({ onAuthorized, tgUserId }) {
   const [error, setError] = useState('');
 
   const phoneComplete = isPhoneComplete(phone);
-  const canSubmit = phoneComplete && !phoneChecking && lastName.trim().length >= 1;
+  const fullName = normalizeCatalogFullName(lastName);
+  const canSubmit = phoneComplete && !phoneChecking && Boolean(fullName);
 
   useEffect(() => {
     const normalizedPhone = normalizePhoneInput(phone);
@@ -70,7 +72,7 @@ export function GatePage({ onAuthorized, tgUserId }) {
     try {
       const catalogUser = await requestCatalogAccess({
         phone: normalizePhoneInput(phone),
-        lastName: lastName.trim(),
+        lastName: fullName,
         tgUserId,
       });
 
@@ -80,7 +82,7 @@ export function GatePage({ onAuthorized, tgUserId }) {
 
       onAuthorized({
         phone: catalogUser?.phone || normalizePhoneInput(phone),
-        lastName: catalogUser?.last_name || lastName.trim(),
+        lastName: catalogUser?.last_name || fullName,
         accessLog: catalogUser?.accessLog,
       });
     } catch (err) {
@@ -119,17 +121,23 @@ export function GatePage({ onAuthorized, tgUserId }) {
           onFocus={(event) => event.currentTarget.select()}
         />
         {phoneComplete && !phoneChecking && (
-          <input
-            className="gate-input"
-            type="text"
-            placeholder="Ім'я та Прізвище"
-            value={lastName}
-            onChange={(event) => {
-              setLastName(event.target.value);
-              setError('');
-            }}
-            autoComplete="name"
-          />
+          <>
+            <input
+              className="gate-input"
+              type="text"
+              placeholder="Ім’я та прізвище"
+              aria-label="Ім’я та прізвище"
+              aria-describedby="gate-name-hint"
+              aria-invalid={Boolean(lastName.trim()) && !fullName}
+              value={lastName}
+              onChange={(event) => {
+                setLastName(event.target.value);
+                setError('');
+              }}
+              autoComplete="name"
+            />
+            <p id="gate-name-hint" className="gate-name-hint">{CATALOG_NAME_REQUIREMENT}</p>
+          </>
         )}
 
         {error && <div className="gate-error">{error}</div>}
